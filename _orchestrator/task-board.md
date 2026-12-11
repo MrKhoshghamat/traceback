@@ -5,10 +5,10 @@
 | S1.T1 | Project skeleton | Accepted (first try) | T2 / T2 | repo root |
 | S1.T2 | Core foundations | Accepted (first try) | T2 / T2 | Assets/Traceback/Core |
 | S1.T3 | Localization + Persian shaper | Accepted (first try) | T3 / T3 | Assets/Traceback/Core/Localization |
-| S2.T4 | Combat resolution | Pending | T2 | Core/Rules |
-| S2.T5 | Run flow | Pending | T2 | Core/Rules |
-| S3.T6 | Save system | Pending | T3 | Core/Save |
-| S3.T7 | Simulation tests | Pending | T2 | Tests |
+| S2.T4 | Combat resolution | Accepted (first try) | T2 / T2 | Core/Rules |
+| S2.T5 | Run flow | Accepted with minor fix (first try) | T2 / T2 | Core/Rules |
+| S3.T6 | Save system | Running (s3-a) | T3 | Core/Save |
+| S3.T7 | Simulation tests | Running (s3-b) | T2 | Tests |
 | S4.T8 | App layer | Pending | T3 | Presentation/App |
 | S4.T9 | UI kit + screens | Pending | T3 | Presentation/UI |
 | S4.T10 | Combat screen + tutorial | Pending | T3 | Presentation/UI |
@@ -20,3 +20,6 @@
 
 | s1-a | S1.T1, S1.T2 | T2 | done | 115,000 tokens, 240 s |
 | s1-b | S1.T3 | T3 | done | 87,968 tokens, 199 s |
+| s2-a | S2.T4, S2.T5 | T2 | done | 138,279 tokens, 317 s |
+| s3-a | S3.T6 | T3 | running | pending |
+| s3-b | S3.T7 | T2 | running | pending |

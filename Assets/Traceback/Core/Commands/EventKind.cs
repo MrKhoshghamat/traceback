@@ -1,0 +1,31 @@
+namespace Traceback.Core
+{
+    public enum EventKind
+    {
+        RunStarted,
+        NodeSelected,
+        CombatStarted,
+        TurnStarted,
+        CardsDrawn,
+        Reshuffled,
+        CardPlayed,
+        DamageDealt,
+        ShieldAbsorbed,
+        ShieldGained,
+        ShieldCleared,
+        BandwidthGained,
+        TraceChanged,
+        IntentExecuted,
+        IntentRevealed,
+        EnemyDefeated,
+        PlayerDefeated,
+        Lockdown,
+        RewardOffered,
+        RewardChosen,
+        RewardSkipped,
+        Healed,
+        RunWon,
+        TutorialSeen,
+        HandDiscarded
+    }
+}
