@@ -1,0 +1,37 @@
+
+=== TASK S7.T14 ===
+POLICY: Flag-and-continue
+Your job: Write Unity PlayMode smoke tests that boot the real Traceback entry scene and drive the real GameApp and UI through a full run to Victory, a Lockdown defeat, Continue from Map, Combat and Reward, and a Persian language switch; then run them in Unity batch mode until they pass.
+ROLE: Senior Unity engineer (PlayMode tests, uGUI, TextMeshPro)
+CONTEXT: Repository /home/developer/projects/games. Unity 6000.3.30f1 is installed at ~/Unity/6000.3.30f1/Editor/Unity and licensed. The project compiles with 0 errors, and its Edit Mode suite (Assets/Traceback/Tests/EditMode, 141 tests) passes in Unity. The machine has no display: always run with -batchmode -nographics. Read the code first:
+- App: Assets/Traceback/Presentation/App/GameApp.cs (Instance, Content, State, Screen, Busy, Submit(GameCommand), RequestNewRun, Restart, ContinueRun, GetContinueStatus, GoToMainMenu, SetLanguage, ChooseSeed reading PlayerPrefs "traceback.seed_override" or the env var TRACEBACK_SEED; it saves to Application.persistentDataPath/traceback_run.json), AppScreen, Localizer.
+- UI: Assets/Traceback/Presentation/UI/** (UiRoot implements IUiHost; screens implement IScreenView; CombatScreen registers through ScreenRegistry.CombatFactory).
+- Core: RunEngine, RunEngine.Preview, CombatRules.CurrentIntent, commands SelectNode/PlayCard/EndTurn/ChooseReward/SkipReward/MarkTutorialSeen, RunState, RunPhase, DefeatReason.
+- Entry scene: Assets/Traceback/Scenes/Traceback.unity (in the build settings, index 0).
+- A verified seed-4 command list (Careful policy, branch node.glass_archive, 35 commands, ends in Victory) is in _orchestrator/outputs/S3.T7/simulation-log.txt.
+PROJECT RULES: C# 9 only. NUnit 3 API plus UnityEngine.TestTools (UnityTest, LogAssert). Tests must not touch files outside Application.persistentDataPath/traceback_run.json(.tmp/.bak): back up any existing files in [UnitySetUp] and restore them in [UnityTearDown]. Also restore PlayerPrefs keys "traceback.seed_override" and "traceback.language". Zero attribution: no assistant, model or agent product names anywhere.
+INPUTS: the files named in CONTEXT (read only), _orchestrator/outputs/S3.T7/simulation-log.txt
+DECISIONS ALREADY MADE:
+- New assembly folder Assets/Traceback/Tests/PlayMode with Traceback.Tests.PlayMode.asmdef: references Traceback.Core, Traceback.Presentation, Unity.TextMeshPro, UnityEngine.UI, UnityEngine.TestRunner, UnityEditor.TestRunner; overrideReferences true; precompiledReferences ["nunit.framework.dll"]; defineConstraints ["UNITY_INCLUDE_TESTS"]; autoReferenced false; includePlatforms [] (all platforms, PlayMode).
+- Each test loads the scene with SceneManager.LoadScene("Traceback") (or EditorSceneManager.LoadSceneInPlayMode with the scene path), waits until GameApp.Instance is non-null and its Screen is MainMenu, and drives the game only through public GameApp methods and GameApp.Submit, as the buttons do. Between steps, yield until !Busy (a frame is enough).
+- "App restart" for Continue tests: destroy the GameApp and UiRoot GameObjects (and EventSystem/camera if created), reload the scene, then call ContinueRun().
+- Every test ends with LogAssert.NoUnexpectedReceived(). TMP logs a warning for a missing glyph ("The character with Unicode value ... was not found"), so the Persian test fails on missing glyphs.
+INSTRUCTIONS:
+ 1. Write Assets/Traceback/Tests/PlayMode/Traceback.Tests.PlayMode.asmdef and SmokeTests.cs with these [UnityTest]s:
+    a. Victory_Seed4_GlassArchive: seed override "4", language "en", no save. RequestNewRun → Screen Map. Replay the 35-command list from simulation-log.txt (embed it in the test as a string array; map each line to a command with the current Revision). Assert the final Screen is Victory, State.Phase Victory, and that Reward was visited exactly twice (track screens). Assert GetContinueStatus().Available is false with ReasonKey "ui.continue.finished".
+    b. Lockdown_Reckless: seed override "1". New run, SelectNode relay gate, then loop: play the playable card with the highest TraceDelta (using RunEngine.Preview), else EndTurn; on Reward, ChooseReward(0); on Map, select the first available node. Stop at Victory or Defeat, with a cap of 400 steps. Assert Defeat with DefeatReason.Lockdown and Screen Defeat.
+    c. Continue_FromMap_Combat_Reward: seed "4". Reach Map (after New Run): restart → ContinueRun → Screen Map, same Revision. Enter combat and play one card: restart → Continue → Screen Combat, same Revision, same hand order and Trace. Win the first combat by replaying the list until Reward: restart → Continue → Screen Reward, with the same PendingRewards order.
+    d. NewRun_RequiresConfirmation_WhenActive: with an active run saved, RequestNewRun must not change State (a confirm dialog is shown). Find the confirm dialog's Yes button by walking the UI hierarchy and invoke its onClick → a new run starts (Revision 1).
+    e. Persian_Labels_NoMissingGlyphs: language "fa", show MainMenu, then start a run and render Map and Combat (including the tutorial overlay). Assert that at least one TMP_Text has isRightToLeftText true and that no TMP_Text text contains "[" + "ui." (missing-key fallback). LogAssert.NoUnexpectedReceived catches glyph warnings.
+ 2. Write tools/run-playmode-tests.sh (executable, like tools/run-editmode-tests.sh) using -testPlatform PlayMode, -testResults Logs/playmode-results.xml and -logFile Logs/playmode.log.
+ 3. Run it: UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/run-playmode-tests.sh. If tests fail because of a real bug in the game code, you may fix the game code with the smallest change. List every changed game file and the reason under FLAGS. If the failure is in your test, fix the test. Iterate until all pass, at most 6 Unity runs. Then also re-run tools/run-editmode-tests.sh once and confirm 141/141 still pass.
+CONSTRAINTS: Do not change the Core rules, content data or catalog unless a test reveals a real bug (FLAG it). Do not delete anything you did not create, except the save files your tests back up and restore. Do not commit or push. Leave Logs/ in place (git-ignored).
+OUTPUT: Assets/Traceback/Tests/PlayMode/, tools/run-playmode-tests.sh, report in _orchestrator/outputs/S7.T14/return.md (include the final pass counts from both XML files)
+MAY MODIFY: game files under Assets/Traceback/Presentation/ only when a test exposes a real bug (each one flagged)
+EXAMPLE OF EXPECTED OUTPUT: Logs/playmode-results.xml with result="Passed" total="5".
+ACCEPTANCE CRITERIA:
+ [ ] the 5 PlayMode tests exist and pass in Unity batch mode
+ [ ] Edit Mode is still 141/141
+ [ ] every game-code change is minimal and flagged with its reason
+VALIDATION: cd /home/developer/projects/games && python3 -I -c "import xml.etree.ElementTree as E;r=E.parse('Logs/playmode-results.xml').getroot();print(r.get('result'),r.get('total'),r.get('passed'));assert r.get('result')=='Passed' and int(r.get('total'))>=5" ; echo "exit=$?"
+NEW LITERALS: Traceback.Tests.PlayMode, SmokeTests, run-playmode-tests.sh, Victory_Seed4_GlassArchive, Lockdown_Reckless, Continue_FromMap_Combat_Reward, NewRun_RequiresConfirmation_WhenActive, Persian_Labels_NoMissingGlyphs

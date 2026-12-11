@@ -4,17 +4,16 @@ Traceback is an offline, single-player, portrait Android roguelike deckbuilder b
 
 ## Status
 
-Built and run here:
+Built and run here (Ubuntu 24.04, no display, Unity in batch mode):
 
-- The plain C# core (`Assets/Traceback/Core`) and its tests were built and run with `dotnet test`. Core tests: 141 passed, 0 failed (.NET SDK 11.0.100, target net10.0), run on the machine where the core was built.
-- Unity 6000.3.30f1 is recorded in `ProjectSettings/ProjectVersion.txt`. It is **not verified**: no Unity editor was available. No Unity-side code (scenes, UI, editor scripts, `GameApp`) has been compiled, opened, played or built into an APK.
+- **Core tests with dotnet:** 141 passed, 0 failed (`dotnet test tools/CoreTests/CoreTests.csproj`, .NET SDK 11.0.100, target net10.0).
+- **Unity 6000.3.30f1 (Personal license), verified:** the first import compiles all four assemblies (Core, Presentation, Editor, Tests) with 0 errors and 0 warnings. `Traceback/Setup Project` creates the font asset, build-scene entry and player settings; a second run changes nothing.
+- **Unity Edit Mode:** 141 passed, 0 failed (`tools/run-editmode-tests.sh`).
+- **Unity PlayMode smoke tests:** 5 passed, 0 failed (`tools/run-playmode-tests.sh`). They boot the real entry scene and drive the real app and screens: a full run to Victory (seed 4, Glass Archive), a run to Lockdown defeat, Continue after an app restart from Map, Combat and Reward, the New Run confirmation, and the Persian UI with every on-screen character checked against the font.
 
 Not executed (each item has a maintainer step):
 
-- **Unity Edit Mode run.** Step: set `UNITY_PATH` and run `tools/run-editmode-tests.sh`, then check `Logs/editmode-results.xml`.
-- **Editor play-through to Victory and to Lockdown.** Step: open `Assets/Traceback/Scenes/Traceback.unity`, press Play, and finish one run by winning and one by reaching Lockdown.
-- **Continue from Map, Combat and Reward.** Step: stop Play in each phase, press Play again, and confirm Continue resumes the same phase.
-- **9:16 (1080x1920) and 9:20 (1080x2400) layout and safe-area checks.** Step: add both Game view resolutions and check the layout in the Device Simulator.
+- **Visual check of the 9:16 (1080x1920) and 9:20 (1080x2400) layouts and safe areas.** The machine had no display, so nothing was looked at. Step: add both Game view resolutions, then check the layout in the Device Simulator.
 - **Android APK build.** Step: run `tools/build-android-dev.sh` with `UNITY_PATH` set, or use the menu item (see Android build).
 - **Device run.** Step: install `Builds/Android/Traceback-dev.apk` on an Android device and finish one run.
 
@@ -45,6 +44,7 @@ Unity Edit Mode (needs the Unity editor binary for 6000.3.30f1):
 
 ```
 UNITY_PATH=/path/to/Unity tools/run-editmode-tests.sh
+UNITY_PATH=/path/to/Unity tools/run-playmode-tests.sh   # Logs/playmode-results.xml
 ```
 
 Results: `Logs/editmode-results.xml` and `Logs/editmode.log`. The script prints `exit code: <n>`.
@@ -88,6 +88,7 @@ Assets/Traceback/
 tools/
   CoreTests/       .NET test project for Core and the tests
   run-editmode-tests.sh
+  run-playmode-tests.sh
   build-android-dev.sh
 Packages/manifest.json       Unity package list
 ProjectSettings/ProjectVersion.txt   Unity editor version
@@ -220,7 +221,8 @@ The seed is shown on the result screen.
 
 ## Known limitations
 
-- Unity-side code has never been compiled, opened or run here. Only the core and its tests were built and run, with `dotnet`.
+- The layout has not been checked visually (no display), and the game has not run on a device.
+- `TracebackFont.asset` is a dynamic font asset: pressing Play adds glyphs to it, so git shows it as changed. Discard that change (`git checkout -- Assets/Traceback/Content/Resources/Fonts/TracebackFont.asset`) unless you mean to commit it.
 - The Persian text is a draft and needs native-speaker review.
 - The combat layout is tuned for 1080x1920 and needs an on-device check.
 - The independent save review (`_orchestrator/outputs/REV-S3/findings.md`) found 0 High, 0 Medium and 4 Low items. All four are fixed and covered by tests: the copy fallback checks the temp file and restores the target on failure (F1); a `null` combat `node` or `enemy` is Malformed (F2); each InvalidReference rule has a single-mutation test (F3); the copy fallback and the category order are tested (F4).

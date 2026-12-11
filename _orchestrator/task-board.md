@@ -29,3 +29,4 @@
 | s5-a | S5.T11 | T3 | done | 67,605 tokens, 103 s |
 | s5-b | S5.T12 | T2 | done | 123,627 tokens, 186 s |
 | S6.T13 | Save review follow-ups | Accepted (first try; 63,562 tokens, 52 s) | T3 / T3 | Core/Save, SaveTests |
+| S7.T14 | PlayMode smoke tests | Accepted (first try; 82,168 tokens, 114 s; orchestrator added a direct glyph check) | T3 / T3 | Tests/PlayMode |
