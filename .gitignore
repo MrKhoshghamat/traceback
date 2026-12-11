@@ -1,0 +1,27 @@
+# Unity generated folders
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Logs/
+UserSettings/
+MemoryCaptures/
+
+# Generated solution and project files (repository root only)
+/*.csproj
+/*.sln
+
+# Packages
+*.apk
+*.aab
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# CoreTests harness outputs
+tools/CoreTests/bin/
+tools/CoreTests/obj/
+tools/CoreTests/TestResults/

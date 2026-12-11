@@ -1,0 +1,21 @@
+{
+  "name": "Traceback.Editor",
+  "rootNamespace": "Traceback.EditorTools",
+  "references": [
+    "Traceback.Core",
+    "Traceback.Presentation",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

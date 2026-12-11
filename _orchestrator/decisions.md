@@ -1,0 +1,40 @@
+# Decisions - Traceback
+
+## Active
+- D1 Storage is the folder `_orchestrator/` (user chose B). The skill's folder name is used instead of `.orchestrator/`.
+- D2 Mode is Auto, Path is Full, scope is D (everything). The user approved git init.
+- D3 Chat and final report are in English (user, 2026-12-11). This overrides the brief's Persian summary and the global Persian rule.
+- D4 Levels are recorded as neutral tiers: Tier 1 to Tier 4 in increasing capability, plus Tier 5 for roadmap work only (R11 zero attribution).
+- D5 Unity target is 6000.3.30f1 LTS (latest patch of the mature Unity 6.3 LTS line per the Unity release API on 2026-12-11; 6000.7.0f1 is two days old). Selected, not verified, because no Editor is installed. UI stack is uGUI + TextMeshPro (R1).
+- D6 Content, text catalogs and saves are JSON. A small JSON reader/writer lives in the plain C# core, so the same code runs in Unity and in dotnet (I3), with no package dependency.
+- D7 The UI is built in code from one bootstrap MonoBehaviour. The entry scene holds a single GameObject, and its YAML and .meta GUIDs are authored by hand with fixed GUIDs. An idempotent editor menu `Traceback/Setup Project` regenerates the scene, adds it to Build Settings and creates the font asset. This is the fallback if the hand-authored scene fails to import (R2).
+- D8 Core tests are NUnit files in `Assets/Traceback/Tests/EditMode`. They're shared through linked compile with `tools/CoreTests/CoreTests.csproj`, which runs `dotnet test` outside Unity. That folder is outside Assets, so Unity ignores it.
+- D10 Presentation tasks stay at T3 because no Unity compiler can check them (V = 2 floor).
+- D11 OUTPUT for code tasks is a list of new folders that the task creates. Every file in them is new, so the three-file limit is counted per folder. Return reports go to `_orchestrator/outputs/<task>/return.md`.
+- D12 Unity 6 compatibility: Core code is C# 9 and netstandard2.1-safe. It uses no `record`, `init`, `required`, file-scoped namespaces, global usings or nullable annotations, so `abstract record GameCommand` in the roadmap becomes `abstract class GameCommand` with the same members. The harness sets LangVersion 9.0.
+- D13 `PersianShaper` adds `PrepareForRtlText(string)`. It returns shaped text in logical order with left-to-right runs pre-reversed, for TMP `isRightToLeftText = true` (correct multi-line wrapping). `Shape()` stays the full visual-order variant. This is an addition only.
+- D14 Unity generates .meta files on first import. Only the entry scene and bootstrap script get hand-authored metas with fixed GUIDs (S5.T11).
+- D15 Tests use NUnit 3 API only (Unity Test Framework compatible). The harness pins NUnit 3.14.0.
+- D9 The Core is pure functional at the command level: `Execute(state, cmd)` clones the state and returns a candidate. The app saves the candidate first and adopts it only if the commit succeeds (§7 "publish after commit").
+
+## Flags (confirmed by user 2026-12-11: "go as recommended")
+- F1 Default language is Persian. An EN/FA toggle sits on the Main Menu. The choice is stored in `settings.json`, separate from the run save.
+- F2 Persian rendering uses our own shaper in Core: contextual letter forms through Arabic Presentation Forms-B, lam-alef ligatures, and right-to-left reordering that keeps runs of Latin letters and digits left-to-right. It is unit-tested.
+- F3 The font is Vazirmatn (SIL OFL 1.1, covers both Latin and Persian), downloaded with its license file. This is approval gate G2.
+- F4 Persian mode shows Persian digits (۰-۹) and the `٪` sign.
+- F5 Persian translations of all names and strings are drafted by the project and marked for native-speaker review in the README.
+- F6 Unity-side C# compiling isn't verified here. There's no compile-only check with unofficial reference assemblies.
+- F7 RNG is SplitMix64 with its 64-bit state serialized as a decimal string. The unbiased bounded int uses rejection sampling.
+- F8 Run seed comes from the system clock at New Run (it's recorded and shown on the result screen). `TRACEBACK_SEED` and the dev menu can pin it for reproduction.
+
+## Approval gates
+- G1 Roadmap approval: APPROVED 2026-12-11 (user's reply "go as recommended" to the G1/G2 question).
+- G2 APPROVED 2026-12-11 (same reply). New dependencies: NUnit, NUnit3TestAdapter and Microsoft.NET.Test.Sdk from nuget.org (test-only, outside Assets), and the Vazirmatn font from github.com (rastikerdar/vazirmatn release v33.003) into `Assets/Traceback/Fonts/`.
+
+## Log
+- 2026-12-11 F1-F8 confirmed; G1, G2 approved; D10-D15 added at the Sprint 1 planning pass.
+- 2026-12-11 D1-D9 recorded at intake; F1-F8 logged as visible ambiguities with defaults before any dispatch.
+- D16 check_dispatch flags C# generic type syntax (for example IReadOnlyList<CardDef>) as placeholders. That's a known false positive, accepted after reading. The file-count limit is applied per new folder (D11).
+- F9 (S1.T2) The content loader accepts only schemaVersion 1. F10 (S1.T2) The loader ignores unknown object keys. F11 (S1.T2) The JSON parser rejects duplicate keys and has a nesting limit of 256. To confirm at the Sprint 1 checkpoint.
+- D17 Type B (brief defect): the S1.T3 brief put fixed numbers (3 Bandwidth, 5 base Trace, 100%) into the tutorial, Lockdown warning and defeat text. S4 replaces them with placeholders filled from RulesDef (MAY MODIFY traceback_text.json).
+- F12-F16 (S1.T3) Persian glossary draft: Trace = ردیابی, Integrity = سلامت, Lockdown = لاک‌داون (loanword), Run = عملیات, BW cost = پهنا. The UI applies Digits.Localize, then PrepareForRtlText. To confirm at the checkpoint.

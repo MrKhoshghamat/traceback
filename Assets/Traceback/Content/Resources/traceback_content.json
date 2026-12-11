@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "rules": {
+    "startIntegrity": 30,
+    "traceMax": 100,
+    "baseEndTurnTrace": 5,
+    "turnBandwidth": 3,
+    "bandwidthCap": 6,
+    "drawPerTurn": 5,
+    "handCap": 7,
+    "rewardHeal": 4,
+    "rewardChoiceCount": 3
+  },
+  "cards": [
+    { "id": "card.signal_spike", "nameKey": "card.signal_spike.name", "cost": 1, "effects": [ { "kind": "damage", "amount": 6 } ], "trace": 9 },
+    { "id": "card.mirror_shell", "nameKey": "card.mirror_shell.name", "cost": 1, "effects": [ { "kind": "shield", "amount": 6 } ], "trace": 0 },
+    { "id": "card.cold_cache", "nameKey": "card.cold_cache.name", "cost": 1, "effects": [ { "kind": "draw", "amount": 1 } ], "trace": -12 },
+    { "id": "card.pulse_burst", "nameKey": "card.pulse_burst.name", "cost": 2, "effects": [ { "kind": "damage", "amount": 12 } ], "trace": 18 },
+    { "id": "card.quiet_pulse", "nameKey": "card.quiet_pulse.name", "cost": 1, "effects": [ { "kind": "damage", "amount": 4 } ], "trace": 2 },
+    { "id": "card.phase_cut", "nameKey": "card.phase_cut.name", "cost": 2, "effects": [ { "kind": "direct_damage", "amount": 8 } ], "trace": 11 },
+    { "id": "card.cooling_cycle", "nameKey": "card.cooling_cycle.name", "cost": 1, "effects": [ { "kind": "shield", "amount": 3 } ], "trace": -8 },
+    { "id": "card.overclock", "nameKey": "card.overclock.name", "cost": 0, "effects": [ { "kind": "bandwidth", "amount": 1 } ], "trace": 7 },
+    { "id": "card.echo_buffer", "nameKey": "card.echo_buffer.name", "cost": 1, "effects": [ { "kind": "shield", "amount": 4 }, { "kind": "draw", "amount": 1 } ], "trace": 2 },
+    { "id": "card.deep_freeze", "nameKey": "card.deep_freeze.name", "cost": 2, "effects": [ { "kind": "shield", "amount": 8 } ], "trace": -18 }
+  ],
+  "enemies": [
+    { "id": "enemy.gatekeeper", "nameKey": "enemy.gatekeeper.name", "maxIntegrity": 26, "intents": [ { "kind": "attack", "amount": 6 }, { "kind": "trace", "amount": 9 }, { "kind": "attack", "amount": 9 } ] },
+    { "id": "enemy.mirror_daemon", "nameKey": "enemy.mirror_daemon.name", "maxIntegrity": 32, "intents": [ { "kind": "shield", "amount": 7 }, { "kind": "attack", "amount": 8 }, { "kind": "trace", "amount": 12 } ] },
+    { "id": "enemy.pulse_warden", "nameKey": "enemy.pulse_warden.name", "maxIntegrity": 34, "intents": [ { "kind": "attack", "amount": 10 }, { "kind": "trace", "amount": 8 }, { "kind": "attack", "amount": 7 } ] },
+    { "id": "enemy.aegis_core", "nameKey": "enemy.aegis_core.name", "maxIntegrity": 48, "intents": [ { "kind": "attack", "amount": 8 }, { "kind": "trace", "amount": 14 }, { "kind": "shield", "amount": 8 }, { "kind": "attack", "amount": 12 } ] }
+  ],
+  "nodes": [
+    { "id": "node.relay_gate", "nameKey": "node.relay_gate.name", "kind": "start", "enemy": "enemy.gatekeeper", "next": [ "node.glass_archive", "node.signal_vault" ] },
+    { "id": "node.glass_archive", "nameKey": "node.glass_archive.name", "kind": "branch", "enemy": "enemy.mirror_daemon", "next": [ "node.mainframe" ] },
+    { "id": "node.signal_vault", "nameKey": "node.signal_vault.name", "kind": "branch", "enemy": "enemy.pulse_warden", "next": [ "node.mainframe" ] },
+    { "id": "node.mainframe", "nameKey": "node.mainframe.name", "kind": "boss", "enemy": "enemy.aegis_core", "next": [] }
+  ],
+  "startNode": "node.relay_gate",
+  "starterDeck": [
+    "card.signal_spike",
+    "card.signal_spike",
+    "card.signal_spike",
+    "card.signal_spike",
+    "card.mirror_shell",
+    "card.mirror_shell",
+    "card.mirror_shell",
+    "card.cold_cache",
+    "card.cold_cache",
+    "card.pulse_burst"
+  ],
+  "rewardPool": [
+    "card.quiet_pulse",
+    "card.phase_cut",
+    "card.cooling_cycle",
+    "card.overclock",
+    "card.echo_buffer",
+    "card.deep_freeze"
+  ]
+}

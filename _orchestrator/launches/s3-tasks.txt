@@ -1,0 +1,84 @@
+
+=== TASK S3.T6 ===
+POLICY: Ask-first
+Your job: Implement the versioned save system in the plain C# Core (SaveCodec serialize/validate, SaveStore with a crash-safe atomic commit, a System.IO file system adapter), with NUnit tests that cover malformed, incompatible, unknown-content and write-failure cases and a mid-combat round trip.
+ROLE: C# engineer specializing in persistence and data integrity
+CONTEXT: Traceback is an offline card game with one local save slot. Repository: /home/developer/projects/games. The Core (Assets/Traceback/Core, namespace Traceback.Core, no UnityEngine) has Json (Parse/Write/JsonNode, which keeps number source text), ContentDb, RunState/CombatState/CardInstance (all public get/set; Clone()), RunPhase {Map, Combat, Reward, Victory, Defeat}, DefeatReason {None, IntegrityDepleted, Lockdown}, RunEngine (StartRun, Execute), CoreInfo.SaveSchemaVersion = 1. The Unity app (a later task) runs a command, gets a candidate RunState, calls SaveStore.Commit(candidate), and adopts the candidate only if the commit succeeded. Tests: Assets/Traceback/Tests/EditMode (namespace Traceback.Tests), run by `~/.dotnet/dotnet test tools/CoreTests/CoreTests.csproj`.
+PROJECT RULES: C# 9, netstandard2.1-safe; no `record`/`init`/`required`/file-scoped namespaces/global usings/nullable annotations; no UnityEngine; System.IO is allowed only in the file system adapter class. NUnit 3 API only. Zero attribution: no assistant, model or agent product names anywhere.
+INPUTS: Assets/Traceback/Core/** (read only), Assets/Traceback/Content/Resources/traceback_content.json
+DECISIONS ALREADY MADE:
+- One slot: target file `traceback_run.json`, temp `traceback_run.json.tmp`, backup `traceback_run.json.bak`, all in the same folder (the app passes the full target path).
+- Never write the target file directly: write the temp file, then replace. The only known-good save must never be truncated.
+- Load does not fall back to the backup when the target exists but is invalid. It uses the backup only when the target file is missing and the backup exists (an interrupted replace).
+- 64-bit values (seed, rngState) are stored as decimal strings.
+INTERFACES (must match exactly; namespace Traceback.Core):
+- `public enum LoadError { None, Missing, Malformed, UnsupportedVersion, UnknownContent, InvalidReference }`
+- `public static class SaveCodec`: `string Serialize(RunState state)`; `bool TryDeserialize(string json, ContentDb db, out RunState state, out LoadError error)` (state is null on failure; never throws for any input string, including null).
+- `public interface ISaveFileSystem { bool Exists(string path); string ReadAllText(string path); void WriteAllText(string path, string text); void Replace(string source, string destination, string backup); void Move(string source, string destination); void Delete(string path); }`
+- `public sealed class SystemSaveFileSystem : ISaveFileSystem` (System.IO; UTF-8 without BOM; WriteAllText flushes to disk through a FileStream with Flush(true); Replace calls File.Replace, and on PlatformNotSupportedException or IOException falls back to: copy destination to backup (overwrite), then File.Delete(destination), then File.Move(source, destination)).
+- `public sealed class SaveResult`: get-only `bool Ok`, `string Error` (null when Ok).
+- `public sealed class LoadResult`: get-only `LoadError Error`, `RunState State` (null unless Error is None), `bool FromBackup`.
+- `public sealed class SaveStore`: ctor `(string path, ISaveFileSystem fs)`; `SaveResult Commit(RunState state)`; `LoadResult Load(ContentDb db)`; `bool HasActiveRun(ContentDb db)` (true only when Load succeeds and Phase is Map, Combat or Reward); `string Path { get; }`.
+SAVE FORMAT (JSON object, keys in this order):
+ "schemaVersion" (int), "revision", "seed" (decimal string), "rngState" (decimal string), "phase" ("map"|"combat"|"reward"|"victory"|"defeat"), "defeatReason" ("none"|"integrity_depleted"|"lockdown"), "playerIntegrity", "playerMaxIntegrity", "deck" (array of {"id": int, "template": string} in deck order), "nextInstanceId", "currentNode" (string or null), "completedNodes" (array), "chosenBranch" (string or null), "pendingRewards" (array, in order), "tutorialSeen" (bool), "combat" (null or object with keys "node", "enemy", "enemyIntegrity", "enemyMaxIntegrity", "enemyShield", "intentIndex", "playerShield", "bandwidth", "trace", "turn", "drawPile", "hand", "discardPile"; piles are int arrays in list order).
+VALIDATION RULES for TryDeserialize (first failing category wins, in this order):
+ 1. Malformed: null/empty text, JSON syntax error, root not an object, a missing key, a wrong JSON type, an unknown enum string, a seed/rngState string that is not a valid ulong.
+ 2. UnsupportedVersion: schemaVersion != CoreInfo.SaveSchemaVersion (checked right after the root object parses, before other keys).
+ 3. UnknownContent: a deck template, pending reward, currentNode, completed node, chosenBranch or combat node/enemy id that is not in the ContentDb.
+ 4. InvalidReference: duplicate deck instance ids; nextInstanceId <= max deck id; any pile id not in the deck; an id appearing twice across drawPile + hand + discardPile; in combat, the union of the three piles not equal to the deck's id set; hand count > rules.HandCap; playerIntegrity outside 0..playerMaxIntegrity; trace outside 0..rules.TraceMax; enemyIntegrity outside 0..enemyMaxIntegrity; intentIndex outside the enemy's intents; bandwidth outside 0..rules.BandwidthCap; negative shields; phase "combat" with null combat or any other non-terminal phase with a non-null combat; phase "reward" with pendingRewards count != rules.RewardChoiceCount, or any other phase with pending rewards; combat enemy not equal to the combat node's enemy.
+COMMIT ALGORITHM: tmp = path + ".tmp", bak = path + ".bak". (1) json = Serialize(state). (2) fs.WriteAllText(tmp, json). (3) If fs.Exists(path): fs.Replace(tmp, path, bak); else fs.Move(tmp, path). (4) Return Ok. On any exception in steps 2-3: try fs.Delete(tmp) if it exists (ignore errors), and return a failed SaveResult with the exception message. Never throw.
+INSTRUCTIONS:
+ 1. Write Assets/Traceback/Core/Save/ (LoadError.cs, SaveCodec.cs, ISaveFileSystem.cs, SystemSaveFileSystem.cs, SaveResult.cs, LoadResult.cs, SaveStore.cs).
+ 2. Write Assets/Traceback/Tests/EditMode/SaveTests.cs with an in-memory ISaveFileSystem fake (a Dictionary of path → text, with switches to throw on WriteAllText, Replace or Move). Required tests:
+    - Round trip: StartRun(seed 7) → SelectNode → play one card: Serialize → TryDeserialize gives identical fields, including pile order, hand order, IntentIndex, Trace, RngState and Revision, and Serialize of the result equals the original text.
+    - Mid-combat continuation: run A executes commands c1..c6 straight through. Run B executes c1..c3, then Serialize → TryDeserialize, then c4..c6 on the loaded state. The final Serialize texts and the event ToString() sequences for c4..c6 are identical.
+    - Reward persistence: a state in Phase Reward round-trips with the same three PendingRewards in the same order.
+    - Malformed: "", "{", "[]", a missing "deck" key and a phase "dancing" each give Malformed, and none throws. UnsupportedVersion: schemaVersion 2. UnknownContent: deck template "card.nope", and currentNode "node.nope". InvalidReference: a hand id not in the deck, and a duplicate id across hand and discard.
+    - Write failure: commit state S1 successfully; then make WriteAllText throw and commit S2 → Ok false, the target text still equals Serialize(S1), and no .tmp file remains. The same holds when Replace throws.
+    - Commit sequence: the first commit creates the target with no backup; the second commit leaves the previous text in .bak and the new text in the target.
+    - Load: missing target and missing backup → Missing; missing target with a valid backup → loads it with FromBackup true; an invalid target is reported (not replaced by the backup).
+    - HasActiveRun is false for a Victory or Defeat save and true for a Map save.
+    - SystemSaveFileSystem: in a fresh temp directory (Path.GetTempPath() + a GUID folder, deleted in TearDown), two commits through SaveStore produce the target and .bak files with the expected content.
+ 3. If a decision appears that this brief does not settle and that changes the save format or which inputs load, finish everything else and reply BLOCKED with the question.
+ 4. Run the VALIDATION command.
+CONSTRAINTS: Do not modify existing files. Do not add packages. Remove tools/CoreTests/bin and obj before replying.
+OUTPUT: Assets/Traceback/Core/Save/, Assets/Traceback/Tests/EditMode/SaveTests.cs, report in _orchestrator/outputs/S3.T6/return.md
+MAY MODIFY: none
+EXAMPLE OF EXPECTED OUTPUT: The serialized fresh run starts with {"schemaVersion":1,"revision":1,"seed":"7","rngState":"7","phase":"map", and contains "combat":null.
+ACCEPTANCE CRITERIA:
+ [ ] INTERFACES and SAVE FORMAT exact
+ [ ] every VALIDATION RULE category has at least one passing test
+ [ ] write-failure tests prove that the previous file is unchanged
+ [ ] all suites pass
+VALIDATION: cd /home/developer/projects/games && set -o pipefail && ~/.dotnet/dotnet test tools/CoreTests/CoreTests.csproj 2>&1 | tail -3 ; echo "exit=$?" ; ! grep -rnE "UnityEngine|System.Random|DateTime.Now" Assets/Traceback/Core ; echo "pure=$?"
+NEW LITERALS: SaveCodec, SaveStore, SaveResult, LoadResult, LoadError, ISaveFileSystem, SystemSaveFileSystem, traceback_run.json, traceback_run.json.tmp, traceback_run.json.bak, FromBackup, HasActiveRun
+
+=== TASK S3.T7 ===
+POLICY: Flag-and-continue
+Your job: Write deterministic full-run simulation tests that drive RunEngine with scripted policies from StartRun to boss Victory through each branch, and to a Lockdown defeat, and print one reproducible command sequence.
+ROLE: C# test engineer
+CONTEXT: Repository /home/developer/projects/games. The Core (namespace Traceback.Core) has RunEngine.StartRun(db, seed), RunEngine.Execute(db, state, command), RunEngine.AvailableNodes, RunEngine.Preview(db, state, instanceId) → CardPreview (Playable, Error, Cost, TraceBefore, TraceAfter, WouldLockdown), CombatRules.CurrentIntent(db, state) → IntentDef (Kind, Amount), commands SelectNode, PlayCard, EndTurn, ChooseReward, SkipReward (each takes state.Revision as ExpectedRevision first), RunState (Phase, DefeatReason, PlayerIntegrity, Combat with Hand, Trace, Bandwidth, EnemyIntegrity), RunPhase, DefeatReason and CommandResult (Ok, Error, State, Events). Map: node.relay_gate → node.glass_archive (branch 1) or node.signal_vault (branch 2) → node.mainframe (boss). Content and balance are fixed and must NOT be changed. The content file is read through TestPaths.ContentFile("traceback_content.json") and ContentLoader.Load.
+PROJECT RULES: C# 9, NUnit 3 API only, no randomness except through seeds given to RunEngine. Zero attribution.
+INPUTS: Assets/Traceback/Core/** (read only), Assets/Traceback/Tests/EditMode/TestPaths.cs
+DECISIONS ALREADY MADE: The balance data must stay intact. If a policy can't win, that's a finding to report, not a reason to change content.
+INSTRUCTIONS:
+ 1. Write Assets/Traceback/Tests/EditMode/SimulationTests.cs with a small policy driver (private helpers in the same file). It runs a whole run for (seed, branch node id, policy), asserts every Execute returns Ok, caps a run at 400 commands, and records the command list as text lines (for example "SelectNode node.relay_gate", "PlayCard 3 card.signal_spike", "EndTurn", "ChooseReward 0").
+ 2. "Careful" policy: in combat, repeatedly play the best Playable card by a simple score: prefer lethal damage; avoid any card whose TraceAfter plus the current intent's trace (if the intent kind is Trace) plus 5 would reach 100; prefer shield when the current intent is an Attack whose amount is larger than the current player shield; otherwise prefer damage. End turn when no card qualifies. Rewards: choose index 0 unless it would add a card the policy never plays well; your rule, documented in a comment. On the map, select the requested branch.
+ 3. "Reckless" policy: always play the playable card with the highest TraceDelta, ignoring WouldLockdown; end turn when nothing is playable.
+ 4. Required tests:
+    - For each branch (glass_archive and signal_vault), search seeds 1..500 with the Careful policy for the first seed that reaches Phase Victory. Assert one is found. Also assert: exactly two Reward phases were visited, both normal combats were completed, and the final event list contains RunWon.
+    - Search seeds 1..500 with the Reckless policy for the first run that ends in Defeat with DefeatReason Lockdown. Assert one is found.
+    - Determinism: re-running the found Victory seed with the same policy gives the identical command list and identical final RngState.
+    - Print (TestContext.WriteLine) the found seeds, the number of commands and player turns per run, and the full command list of the branch-1 victory run, so they can be copied into the README.
+ 5. If no Victory is found for a branch, do not change the content or rules. Mark the test with Assert.Fail giving the best result reached, set STATUS FAILED, and describe the result under CHECKS.
+ 6. Run the VALIDATION command, then also run `~/.dotnet/dotnet test tools/CoreTests/CoreTests.csproj --filter FullyQualifiedName~SimulationTests --logger "console;verbosity=detailed"` and save its output to _orchestrator/outputs/S3.T7/simulation-log.txt.
+CONSTRAINTS: Do not modify any file outside your OUTPUT. Do not change content, rules or Core code. Remove tools/CoreTests/bin and obj before replying.
+OUTPUT: Assets/Traceback/Tests/EditMode/SimulationTests.cs, _orchestrator/outputs/S3.T7/simulation-log.txt, report in _orchestrator/outputs/S3.T7/return.md
+MAY MODIFY: none
+EXAMPLE OF EXPECTED OUTPUT: simulation-log.txt contains lines such as "Branch node.glass_archive: Victory at seed 12, 58 commands, 14 player turns".
+ACCEPTANCE CRITERIA:
+ [ ] the Victory test passes for both branches and the Lockdown test passes, within seeds 1..500
+ [ ] the determinism re-run matches
+ [ ] simulation-log.txt contains the seeds and one full command list
+VALIDATION: cd /home/developer/projects/games && set -o pipefail && ~/.dotnet/dotnet test tools/CoreTests/CoreTests.csproj 2>&1 | tail -3 ; echo "exit=$?"
+NEW LITERALS: SimulationTests, simulation-log.txt, Careful, Reckless
