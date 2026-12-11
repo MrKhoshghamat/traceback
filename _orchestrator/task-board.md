@@ -12,8 +12,8 @@
 | S4.T8 | App layer | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/App |
 | S4.T9 | UI kit + screens | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/UI |
 | S4.T10 | Combat screen + tutorial | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/UI |
-| S5.T11 | Scene + editor tooling | Pending | T3 | Editor, Scenes |
-| S5.T12 | README | Pending | T2 | README.md |
+| S5.T11 | Scene + editor tooling | Accepted (first try; not compiled, no Unity) | T3 / T3 | Editor, Scenes |
+| S5.T12 | README | Running (s5-b) | T2 | README.md |
 
 ## Launches
 (none yet)
@@ -26,3 +26,5 @@
 | s4-a | S4.T9, S4.T8 | T3 | done | 144,940 tokens, 432 s |
 | s4-b | S4.T10 | T3 | done | 99,628 tokens, 224 s |
 | rev-s3 | save review | T3 | done | 78,613 tokens, 75 s |
+| s5-a | S5.T11 | T3 | done | 67,605 tokens, 103 s |
+| s5-b | S5.T12 | T2 | running | pending |
