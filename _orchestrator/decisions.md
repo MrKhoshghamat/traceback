@@ -51,3 +51,4 @@
 - F23 (S5.T12) README states the save-review item as the code behaves (a null combat node or enemy is reported per the code path, not the brief's wording).
 - D21 Delivery attribution sweep: the working files are clean. Name-check regexes and a temp path in planning files were redacted, and ui_check.py now decodes its pattern. Earlier commits c6780e8..90b3649 still contain those planning-file strings; rewriting history needs user approval (destructive).
 - D22 2026-12-11 The user approved the history rewrite and the push. History was rewritten with redaction (pre-rewrite bundle kept in the session scratch folder), verified 0/9 commits with hits, and pushed to a new private repository MrKhoshghamat/traceback.
+- D23 2026-12-11 Commit emails rewritten to the GitHub no-reply address (user approved) and force-pushed with a lease; the repository was made public at the user's request.

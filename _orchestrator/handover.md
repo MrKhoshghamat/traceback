@@ -1,6 +1,6 @@
 # Handover - Traceback
 Storage: Folder /home/developer/projects/games/_orchestrator
-Code: GitHub MrKhoshghamat/traceback@master (private); PC /home/developer/projects/games
+Code: GitHub MrKhoshghamat/traceback@master (public); PC /home/developer/projects/games
 Prompt version: Orchestrator v6.14 - Last updated: 2026-12-11 - Mode: Auto - Path: Full
 
 ## In one minute
