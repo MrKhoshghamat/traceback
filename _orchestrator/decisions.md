@@ -41,3 +41,5 @@
 - 2026-12-11 Sprint 1 checkpoint: user confirmed F9-F16 (A for Q1-3). Q4 = B: run Sprint 2 and Sprint 3 back to back, stopping only for decisions or gates.
 - D18 Type B (brief defect, roadmap rule D): the unchosen branch must lock as soon as a branch is entered, not when it is completed (brief §3 and the coverage table). Minor fix by the orchestrator: 3 lines in RunEngine.AvailableNodes plus one assertion in RunTests. All 92 tests pass.
 - F17 (S2.T4/T5) Accepted defaults: internal CardPreview ctor; null list setters throw; Lockdown subject 'player'; Preview outside combat returns NoActiveCombat; Execute throws on a null or unknown command type.
+- F18 (S3.T6) Accepted defaults: terminal saves may hold a partial combat; an unreadable target counts as Malformed; Serialize writes the current schema constant; Commit never throws. F19 (S3.T7) Simulation policies: Careful never plays Cold Cache or Overclock; Reckless always takes reward 0. Seeds found: victory at seed 4 on both branches; Lockdown at seed 1.
+- D19 With the user's Q4 = B, Sprint 4 started without a separate checkpoint. The Sprint 4 plan follows roadmap M4 and has no approval gates.

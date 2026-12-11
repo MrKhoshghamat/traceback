@@ -1,0 +1,110 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  CoreTests -> /home/developer/projects/games/tools/CoreTests/bin/Debug/net10.0/CoreTests.dll
+Test run for /home/developer/projects/games/tools/CoreTests/bin/Debug/net10.0/CoreTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+/home/developer/projects/games/tools/CoreTests/bin/Debug/net10.0/CoreTests.dll
+NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in /home/developer/projects/games/tools/CoreTests/bin/Debug/net10.0/CoreTests.dll
+   NUnit3TestExecutor discovered 5 of 5 NUnit test cases using Current Discovery mode, Non-Explicit run
+Branch node.glass_archive: Victory at seed 4, 35 commands, 11 player turns
+Full command list, branch node.glass_archive, seed 4 (Careful, 35 commands):
+  1. SelectNode node.relay_gate
+  2. PlayCard 5 card.mirror_shell
+  3. PlayCard 2 card.signal_spike
+  4. EndTurn
+  5. PlayCard 10 card.pulse_burst
+  6. PlayCard 1 card.signal_spike
+  7. EndTurn
+  8. PlayCard 10 card.pulse_burst
+  9. ChooseReward 0
+ 10. SelectNode node.glass_archive
+ 11. PlayCard 10 card.pulse_burst
+ 12. PlayCard 4 card.signal_spike
+ 13. EndTurn
+ 14. PlayCard 7 card.mirror_shell
+ 15. PlayCard 5 card.mirror_shell
+ 16. EndTurn
+ 17. PlayCard 11 card.phase_cut
+ 18. PlayCard 1 card.signal_spike
+ 19. ChooseReward 0
+ 20. SelectNode node.mainframe
+ 21. PlayCard 6 card.mirror_shell
+ 22. PlayCard 5 card.mirror_shell
+ 23. EndTurn
+ 24. PlayCard 10 card.pulse_burst
+ 25. PlayCard 4 card.signal_spike
+ 26. EndTurn
+ 27. PlayCard 2 card.signal_spike
+ 28. PlayCard 3 card.signal_spike
+ 29. PlayCard 1 card.signal_spike
+ 30. EndTurn
+ 31. PlayCard 6 card.mirror_shell
+ 32. PlayCard 11 card.phase_cut
+ 33. EndTurn
+ 34. PlayCard 12 card.deep_freeze
+ 35. PlayCard 4 card.signal_spike
+
+Branch node.signal_vault: Victory at seed 4, 37 commands, 12 player turns
+
+Reckless Lockdown defeat at seed 1 (branch node.glass_archive), 28 commands, 8 player turns
+
+NUnit Adapter 4.6.0.0: Test execution complete
+  Passed CarefulPolicy_ReachesVictory_ForBranch("node.glass_archive") [39 ms]
+  Standard Output Messages:
+ Branch node.glass_archive: Victory at seed 4, 35 commands, 11 player turns
+ Full command list, branch node.glass_archive, seed 4 (Careful, 35 commands):
+   1. SelectNode node.relay_gate
+   2. PlayCard 5 card.mirror_shell
+   3. PlayCard 2 card.signal_spike
+   4. EndTurn
+   5. PlayCard 10 card.pulse_burst
+   6. PlayCard 1 card.signal_spike
+   7. EndTurn
+   8. PlayCard 10 card.pulse_burst
+   9. ChooseReward 0
+  10. SelectNode node.glass_archive
+  11. PlayCard 10 card.pulse_burst
+  12. PlayCard 4 card.signal_spike
+  13. EndTurn
+  14. PlayCard 7 card.mirror_shell
+  15. PlayCard 5 card.mirror_shell
+  16. EndTurn
+  17. PlayCard 11 card.phase_cut
+  18. PlayCard 1 card.signal_spike
+  19. ChooseReward 0
+  20. SelectNode node.mainframe
+  21. PlayCard 6 card.mirror_shell
+  22. PlayCard 5 card.mirror_shell
+  23. EndTurn
+  24. PlayCard 10 card.pulse_burst
+  25. PlayCard 4 card.signal_spike
+  26. EndTurn
+  27. PlayCard 2 card.signal_spike
+  28. PlayCard 3 card.signal_spike
+  29. PlayCard 1 card.signal_spike
+  30. EndTurn
+  31. PlayCard 6 card.mirror_shell
+  32. PlayCard 11 card.phase_cut
+  33. EndTurn
+  34. PlayCard 12 card.deep_freeze
+  35. PlayCard 4 card.signal_spike
+
+
+  Passed CarefulPolicy_ReachesVictory_ForBranch("node.signal_vault") [2 ms]
+  Standard Output Messages:
+ Branch node.signal_vault: Victory at seed 4, 37 commands, 12 player turns
+
+
+  Passed CarefulVictory_IsDeterministic_ForBranch("node.glass_archive") [7 ms]
+  Passed CarefulVictory_IsDeterministic_ForBranch("node.signal_vault") [2 ms]
+  Passed RecklessPolicy_LosesToLockdown_OnGlassArchive [1 ms]
+  Standard Output Messages:
+ Reckless Lockdown defeat at seed 1 (branch node.glass_archive), 28 commands, 8 player turns
+
+
+
+Test Run Successful.
+Total tests: 5
+     Passed: 5
+ Total time: 0.8029 Seconds
