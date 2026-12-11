@@ -4,16 +4,16 @@ Code: PC /home/developer/projects/games (local git, master:90b3649)
 Prompt version: Orchestrator v6.14 - Last updated: 2026-12-11 - Mode: Auto - Path: Full
 
 ## In one minute
-Last time: Sprint 4 done (S4.T8-T10 accepted; Unity code uncompiled here); save review 0H/0M/4L with F1 fixed; 116 dotnet tests pass.
-Now:       Sprint 4 checkpoint sent; waiting for the user's go on Sprint 5.
-Next:      Dispatch launches/s5-a.md (S5.T11 scene + editor tooling, T3, Ask-first); then the S5.T12 README brief; then delivery.
+Last time: All 12 tasks accepted; delivery checks done (116 dotnet tests, ui_check PASS, attribution sweep clean in the working tree).
+Now:       Delivered. Final report sent.
+Next:      The maintainer runs the Unity-side checks listed in README Status; optionally approve a history rewrite (D21).
 
 ## Goal
 Traceback: a Unity 6 LTS portrait Android roguelike deckbuilder. It has a plain C# core, saves and tests, and runs Main Menu → Victory/Defeat. It targets Persian users and supports English and Persian UI. Chat is in English.
 
 ## Where we are
-Stop: sprint 4 checkpoint
-Current sprint: 5 planned
+Stop: delivery
+Current sprint: none (all 5 sprints done)
 
 ## Decisions that shape the remaining work
 See decisions.md ## Active (D1-D9) and Flags F1-F8.
@@ -22,10 +22,14 @@ See decisions.md ## Active (D1-D9) and Flags F1-F8.
 F17-F19 confirmation; whether Sprint 4 may continue without a stop
 
 ## Tasks
-Counts: 10 accepted / 0 running / 0 blocked / 0 paused / 2 pending
+Counts: 12 accepted / 0 running / 0 blocked / 0 paused / 0 pending
 
 ## Metrics so far
-Questions asked: 9 - Flags: F1-F8 confirmed - Escalations: 0 - First-try: T2 2/2, T3 1/1 - Launches: 2, sub-agent tokens: 202,968
+Questions asked: 14 - Flags: F1-F23 confirmed or reported - Escalations: 0 - First-try pass: T2 6/6, T3 6/6 (+1 independent review) - Launches: 10, sub-agent tokens: 1,112,373
 
 ## Files
-ledger.md, decisions.md, roadmap.md, task-board.md, handover.md
+ledger.md, decisions.md, roadmap.md, task-board.md, handover.md, traceability.md, launches/ (briefs), outputs/ (returns), checks/ui_check.py
+
+## How to resume
+Start a new session with the Orchestrator skill.
+Attach this file (and the state files, if you have them), then say: "Resume from the handover."
