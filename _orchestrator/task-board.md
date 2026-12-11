@@ -7,11 +7,11 @@
 | S1.T3 | Localization + Persian shaper | Accepted (first try) | T3 / T3 | Assets/Traceback/Core/Localization |
 | S2.T4 | Combat resolution | Accepted (first try) | T2 / T2 | Core/Rules |
 | S2.T5 | Run flow | Accepted with minor fix (first try) | T2 / T2 | Core/Rules |
-| S3.T6 | Save system | Accepted (first try; independent review running) | T3 / T3 | Core/Save |
+| S3.T6 | Save system | Accepted (first try; review 0H/0M/4L, F1 fixed) | T3 / T3 | Core/Save |
 | S3.T7 | Simulation tests | Accepted (first try) | T2 / T2 | Tests |
-| S4.T8 | App layer | Running (s4-a) | T3 | Presentation/App |
-| S4.T9 | UI kit + screens | Running (s4-a) | T3 | Presentation/UI |
-| S4.T10 | Combat screen + tutorial | Pending | T3 | Presentation/UI |
+| S4.T8 | App layer | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/App |
+| S4.T9 | UI kit + screens | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/UI |
+| S4.T10 | Combat screen + tutorial | Running (s4-b) | T3 | Presentation/UI |
 | S5.T11 | Scene + editor tooling | Pending | T3 | Editor, Scenes |
 | S5.T12 | README | Pending | T2 | README.md |
 
@@ -23,5 +23,6 @@
 | s2-a | S2.T4, S2.T5 | T2 | done | 138,279 tokens, 317 s |
 | s3-a | S3.T6 | T3 | done | 81,496 tokens, 132 s |
 | s3-b | S3.T7 | T2 | done | 94,901 tokens, 122 s |
-| s4-a | S4.T9, S4.T8 | T3 | running | pending |
-| rev-s3 | save review | T3 | running | pending |
+| s4-a | S4.T9, S4.T8 | T3 | done | 144,940 tokens, 432 s |
+| s4-b | S4.T10 | T3 | running | pending |
+| rev-s3 | save review | T3 | done | 78,613 tokens, 75 s |
