@@ -25,7 +25,7 @@ F17-F19 confirmation; whether Sprint 4 may continue without a stop
 Counts: 12 accepted / 0 running / 0 blocked / 0 paused / 0 pending
 
 ## Metrics so far
-Questions asked: 14 - Flags: F1-F23 confirmed or reported - Escalations: 0 - First-try pass: T2 6/6, T3 6/6 (+1 independent review) - Launches: 10, sub-agent tokens: 1,112,373
+Questions asked: 14 - Flags: F1-F23 confirmed or reported - Escalations: 0 - First-try pass: T2 6/6, T3 6/6 (+1 independent review) - Launches: 10, sub-agent tokens: 1,032,057
 
 ## Files
 ledger.md, decisions.md, roadmap.md, task-board.md, handover.md, traceability.md, launches/ (briefs), outputs/ (returns), checks/ui_check.py
