@@ -11,7 +11,7 @@
 | S3.T7 | Simulation tests | Accepted (first try) | T2 / T2 | Tests |
 | S4.T8 | App layer | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/App |
 | S4.T9 | UI kit + screens | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/UI |
-| S4.T10 | Combat screen + tutorial | Running (s4-b) | T3 | Presentation/UI |
+| S4.T10 | Combat screen + tutorial | Accepted (first try; not compiled, no Unity) | T3 / T3 | Presentation/UI |
 | S5.T11 | Scene + editor tooling | Pending | T3 | Editor, Scenes |
 | S5.T12 | README | Pending | T2 | README.md |
 
@@ -24,5 +24,5 @@
 | s3-a | S3.T6 | T3 | done | 81,496 tokens, 132 s |
 | s3-b | S3.T7 | T2 | done | 94,901 tokens, 122 s |
 | s4-a | S4.T9, S4.T8 | T3 | done | 144,940 tokens, 432 s |
-| s4-b | S4.T10 | T3 | running | pending |
+| s4-b | S4.T10 | T3 | done | 99,628 tokens, 224 s |
 | rev-s3 | save review | T3 | done | 78,613 tokens, 75 s |
