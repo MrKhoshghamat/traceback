@@ -33,6 +33,11 @@ namespace Traceback.EditorTools
 
             EnsureScene();
             EnsureBuildSettings();
+            if (!EnsureTmpEssentials())
+            {
+                return;
+            }
+
             EnsureFontAsset();
             EnsurePlayerSettings();
             AssetDatabase.SaveAssets();
@@ -51,7 +56,25 @@ namespace Traceback.EditorTools
                 return false;
             }
 
-            return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath) != null;
+            return Resources.Load<TMP_Settings>("TMP Settings") != null
+                && AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath) != null;
+        }
+
+        // TextMeshPro needs its Essential Resources (TMP Settings, shaders) before any font asset can be made.
+        // The package import finishes after this call returns, so setup resumes when the import completes.
+        private static bool EnsureTmpEssentials()
+        {
+            if (Resources.Load<TMP_Settings>("TMP Settings") != null) return true;
+            AssetDatabase.importPackageCompleted += ResumeAfterImport;
+            AssetDatabase.ImportPackage(Path.GetFullPath("Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage"), false);
+            Debug.Log("Traceback setup: importing TMP Essential Resources; setup resumes when the import completes.");
+            return false;
+        }
+
+        private static void ResumeAfterImport(string packageName)
+        {
+            AssetDatabase.importPackageCompleted -= ResumeAfterImport;
+            EditorApplication.delayCall += Run;
         }
 
         private static bool BuildSettingsHasScene()
