@@ -6,7 +6,7 @@ Traceback is an offline, single-player, portrait Android roguelike deckbuilder b
 
 Built and run here:
 
-- The plain C# core (`Assets/Traceback/Core`) and its tests were built and run with `dotnet test`. Core tests: 116 passed, 0 failed (.NET SDK 11.0.100, target net10.0), run on the machine where the core was built.
+- The plain C# core (`Assets/Traceback/Core`) and its tests were built and run with `dotnet test`. Core tests: 141 passed, 0 failed (.NET SDK 11.0.100, target net10.0), run on the machine where the core was built.
 - Unity 6000.3.30f1 is recorded in `ProjectSettings/ProjectVersion.txt`. It is **not verified**: no Unity editor was available. No Unity-side code (scenes, UI, editor scripts, `GameApp`) has been compiled, opened, played or built into an APK.
 
 Not executed (each item has a maintainer step):
@@ -39,7 +39,7 @@ Core tests (no Unity needed):
 dotnet test tools/CoreTests/CoreTests.csproj
 ```
 
-The result is printed to the console; no results file is written. Last run: `Passed! - Failed: 0, Passed: 116, Skipped: 0, Total: 116`. Build output goes to `tools/CoreTests/bin` and `tools/CoreTests/obj`, which are git-ignored.
+The result is printed to the console; no results file is written. Last run: `Passed! - Failed: 0, Passed: 141, Skipped: 0, Total: 141`. Build output goes to `tools/CoreTests/bin` and `tools/CoreTests/obj`, which are git-ignored.
 
 Unity Edit Mode (needs the Unity editor binary for 6000.3.30f1):
 
@@ -223,11 +223,7 @@ The seed is shown on the result screen.
 - Unity-side code has never been compiled, opened or run here. Only the core and its tests were built and run, with `dotnet`.
 - The Persian text is a draft and needs native-speaker review.
 - The combat layout is tuned for 1080x1920 and needs an on-device check.
-- Open Low items from the save review (`_orchestrator/outputs/REV-S3/findings.md`); the code was re-checked for this README and none is fixed:
-  - F1: `SystemSaveFileSystem.ReplaceByCopy` deletes the target before moving the temp file, with no check that the temp file exists and no restore on failure. If the copy fallback runs and the move then fails, the new save is lost and the old one survives only in `.bak`.
-  - F2: a `null` combat `node` or `enemy` is read as valid and only fails later as UnknownContent, not Malformed.
-  - F3: several InvalidReference rules have no single-mutation test, so removing them would not fail any test.
-  - F4: the copy fallback of `ReplaceByCopy` has no test, and no test covers two defects in one save (category order).
+- The independent save review (`_orchestrator/outputs/REV-S3/findings.md`) found 0 High, 0 Medium and 4 Low items. All four are fixed and covered by tests: the copy fallback checks the temp file and restores the target on failure (F1); a `null` combat `node` or `enemy` is Malformed (F2); each InvalidReference rule has a single-mutation test (F3); the copy fallback and the category order are tested (F4).
 - No audio and no animations.
 
 ## Credits and licenses

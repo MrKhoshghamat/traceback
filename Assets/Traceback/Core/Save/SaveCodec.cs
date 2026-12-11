@@ -166,8 +166,8 @@ namespace Traceback.Core
             {
                 s.Combat = new CombatState
                 {
-                    NodeId = ReadNullableString(combat, "node"),
-                    EnemyId = ReadNullableString(combat, "enemy"),
+                    NodeId = Field(combat, "node", JsonKind.String).AsString(),
+                    EnemyId = Field(combat, "enemy", JsonKind.String).AsString(),
                     EnemyIntegrity = Field(combat, "enemyIntegrity", JsonKind.Number).AsInt(),
                     EnemyMaxIntegrity = Field(combat, "enemyMaxIntegrity", JsonKind.Number).AsInt(),
                     EnemyShield = Field(combat, "enemyShield", JsonKind.Number).AsInt(),

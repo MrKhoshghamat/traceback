@@ -28,3 +28,4 @@
 | rev-s3 | save review | T3 | done | 78,613 tokens, 75 s |
 | s5-a | S5.T11 | T3 | done | 67,605 tokens, 103 s |
 | s5-b | S5.T12 | T2 | done | 123,627 tokens, 186 s |
+| S6.T13 | Save review follow-ups | Accepted (first try; 63,562 tokens, 52 s) | T3 / T3 | Core/Save, SaveTests |

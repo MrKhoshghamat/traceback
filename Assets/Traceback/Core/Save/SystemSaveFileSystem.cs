@@ -55,7 +55,7 @@ namespace Traceback.Core
             File.Delete(path);
         }
 
-        private static void ReplaceByCopy(string source, string destination, string backup)
+        public static void ReplaceByCopy(string source, string destination, string backup)
         {
             if (!File.Exists(source)) throw new FileNotFoundException("Temporary save file is missing.", source);
             File.Copy(destination, backup, true);

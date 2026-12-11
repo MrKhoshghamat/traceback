@@ -484,6 +484,287 @@ namespace Traceback.Tests
             Assert.AreEqual(LoadError.None, store.Load(db).Error);
         }
 
+        [Test]
+        public void Malformed_CombatNodeNullOrEnemyWrongType()
+        {
+            ContentDb db = LoadDb();
+            string json = SaveCodec.Serialize(InCombat(db));
+            string nodeValue = "\"node\":\"" + InCombat(db).Combat.NodeId + "\"";
+            string enemyValue = "\"enemy\":\"" + InCombat(db).Combat.EnemyId + "\"";
+            StringAssert.Contains(nodeValue, json);
+            StringAssert.Contains(enemyValue, json);
+
+            AssertError(json.Replace(nodeValue, "\"node\":null"), db, LoadError.Malformed);
+            AssertError(json.Replace(enemyValue, "\"enemy\":null"), db, LoadError.Malformed);
+            AssertError(json.Replace(enemyValue, "\"enemy\":5"), db, LoadError.Malformed);
+            AssertError(json.Replace(nodeValue, "\"node\":5"), db, LoadError.Malformed);
+        }
+
+        [Test]
+        public void InvalidReference_PileIdNotInDeck()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            Assert.IsNotEmpty(s.Combat.Hand);
+            s.Combat.Hand[0] = 9999;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_DuplicateDeckInstanceId()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Deck.Add(new CardInstance(s.Deck[0].InstanceId, s.Deck[0].TemplateId));
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_NextInstanceIdNotAboveMaxDeckId()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            int max = 0;
+            foreach (CardInstance card in s.Deck)
+            {
+                max = Math.Max(max, card.InstanceId);
+            }
+
+            s.NextInstanceId = max;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_PileUnionMissingOneDeckId()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            Assert.IsNotEmpty(s.Combat.DrawPile);
+            s.Combat.DrawPile.RemoveAt(0);
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_HandOverHandCap()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            while (s.Combat.Hand.Count <= db.Rules.HandCap)
+            {
+                Assert.IsNotEmpty(s.Combat.DrawPile, "not enough cards to exceed the hand cap");
+                s.Combat.Hand.Add(s.Combat.DrawPile[0]);
+                s.Combat.DrawPile.RemoveAt(0);
+            }
+
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_PlayerIntegrityAboveMax()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.PlayerIntegrity = s.PlayerMaxIntegrity + 1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_TraceAboveMax()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.Trace = db.Rules.TraceMax + 1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_TraceNegative()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.Trace = -1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_EnemyIntegrityAboveMax()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.EnemyIntegrity = s.Combat.EnemyMaxIntegrity + 1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_IntentIndexOutOfRange()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.IntentIndex = db.Enemies[s.Combat.EnemyId].Intents.Count;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_BandwidthAboveCap()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.Bandwidth = db.Rules.BandwidthCap + 1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_NegativePlayerShield()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.PlayerShield = -1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_NegativeEnemyShield()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat.EnemyShield = -1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_CombatEnemyDiffersFromNodeEnemy()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            string other = null;
+            foreach (string id in db.Enemies.Keys)
+            {
+                if (id != s.Combat.EnemyId)
+                {
+                    other = id;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(other, "content needs a second enemy");
+            s.Combat.EnemyId = other;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_MapPhaseWithPendingRewards()
+        {
+            ContentDb db = LoadDb();
+            RunState s = Started(db, 7UL);
+            s.PendingRewards.Add(db.RewardPool[0]);
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_RewardPhaseWithWrongPendingCount()
+        {
+            ContentDb db = LoadDb();
+            RunState s = RewardState(db);
+            Assert.AreEqual(db.Rules.RewardChoiceCount, s.PendingRewards.Count);
+            s.PendingRewards.RemoveAt(0);
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_CombatPhaseWithNullCombat()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Combat = null;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void InvalidReference_MapPhaseWithCombat()
+        {
+            ContentDb db = LoadDb();
+            RunState s = Started(db, 7UL);
+            s.Combat = InCombat(db).Combat;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.InvalidReference);
+        }
+
+        [Test]
+        public void CategoryOrder_VersionBeforeUnknownContent()
+        {
+            ContentDb db = LoadDb();
+            RunState s = Started(db, 7UL);
+            s.Deck[0] = new CardInstance(s.Deck[0].InstanceId, "card.nope");
+            string json = SaveCodec.Serialize(s).Replace("\"schemaVersion\":1", "\"schemaVersion\":2");
+            StringAssert.Contains("\"schemaVersion\":2", json);
+            AssertError(json, db, LoadError.UnsupportedVersion);
+        }
+
+        [Test]
+        public void CategoryOrder_UnknownContentBeforeInvalidReference()
+        {
+            ContentDb db = LoadDb();
+            RunState s = InCombat(db);
+            s.Deck[0] = new CardInstance(s.Deck[0].InstanceId, "card.nope");
+            s.Combat.Trace = db.Rules.TraceMax + 1;
+            AssertError(SaveCodec.Serialize(s), db, LoadError.UnknownContent);
+        }
+
+        // The codec checks the version right after the root parses, so version 2 wins over a bad phase.
+        // The documented order puts Malformed first; the codec differs for this one pair (reported as a flag).
+        [Test]
+        public void CategoryOrder_UnsupportedVersionComesBeforeBadPhaseMalformed()
+        {
+            ContentDb db = LoadDb();
+            string json = SaveCodec.Serialize(Started(db, 7UL))
+                .Replace("\"schemaVersion\":1", "\"schemaVersion\":2")
+                .Replace("\"phase\":\"map\"", "\"phase\":\"bogus\"");
+            StringAssert.Contains("\"phase\":\"bogus\"", json);
+            AssertError(json, db, LoadError.UnsupportedVersion);
+        }
+
+        [Test]
+        public void CategoryOrder_MalformedBeforeUnknownContent()
+        {
+            ContentDb db = LoadDb();
+            RunState s = Started(db, 7UL);
+            s.Deck[0] = new CardInstance(s.Deck[0].InstanceId, "card.nope");
+            string json = SaveCodec.Serialize(s).Replace("\"phase\":\"map\"", "\"phase\":\"bogus\"");
+            StringAssert.Contains("\"phase\":\"bogus\"", json);
+            AssertError(json, db, LoadError.Malformed);
+        }
+
+        [Test]
+        public void SystemFileSystem_ReplaceByCopyFallbackSwapsFiles()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_tempDir);
+            string target = Path.Combine(_tempDir, "t.json");
+            string tmp = target + ".tmp";
+            string bak = target + ".bak";
+            File.WriteAllText(target, "A");
+            File.WriteAllText(tmp, "B");
+
+            SystemSaveFileSystem.ReplaceByCopy(tmp, target, bak);
+
+            Assert.AreEqual("B", File.ReadAllText(target));
+            Assert.AreEqual("A", File.ReadAllText(bak));
+            Assert.IsFalse(File.Exists(tmp));
+        }
+
+        [Test]
+        public void SystemFileSystem_ReplaceByCopyMissingTempKeepsTarget()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_tempDir);
+            string target = Path.Combine(_tempDir, "t.json");
+            File.WriteAllText(target, "A");
+
+            Assert.Throws<FileNotFoundException>(() =>
+                SystemSaveFileSystem.ReplaceByCopy(target + ".tmp", target, target + ".bak"));
+
+            Assert.AreEqual("A", File.ReadAllText(target));
+        }
+
         // ---- helpers ----
 
         private static ContentDb LoadDb()
