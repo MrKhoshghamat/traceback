@@ -25,3 +25,6 @@ MemoryCaptures/
 tools/CoreTests/bin/
 tools/CoreTests/obj/
 tools/CoreTests/TestResults/
+
+# Local orchestration snapshots and backups
+_orchestrator/.snapshots/
