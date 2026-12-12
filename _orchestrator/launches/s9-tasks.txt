@@ -1,0 +1,92 @@
+
+=== TASK S9.T16 ===
+POLICY: Ask-first (it defines the visual interface every screen task uses)
+Your job: Build the neon visual kit: a neon palette in Theme, procedural sprites drawn in code (rounded panel, soft glow, gradient, grid with scanlines, six small icons), and helper methods. Make Ui.Panel and Ui.Button draw rounded panels by default.
+ROLE: Senior Unity UI engineer (uGUI, procedural Texture2D/Sprite generation)
+CONTEXT: Repository /home/developer/projects/games, a Unity 6000.3.30f1 portrait game. The UI is built entirely in code with uGUI and TextMeshPro: Assets/Traceback/Presentation/UI/Ui.cs (factory helpers Rect, Stretch, Anchor, Panel, Label, Button, Recolor, VStack, HStack, Size, HorizontalScroll) and Theme.cs (static readonly Color fields Background, Panel, PanelAlt, Cyan, CyanDim, Amber, Danger, Text, TextDim, Disabled). The screens use these names, so every existing field must remain. The canvas reference resolution is 1080x1920 (match width). The user chose a "neon cyber" look: dark navy, glowing cyan and magenta edges, glow on selection, a faint grid and scanlines. No external art and no post-processing.
+PROJECT RULES: C# 9, namespace Traceback.Presentation, no new packages, no files outside the ones listed. Zero attribution: no assistant, model or agent product names anywhere. Unity is at ~/Unity/6000.3.30f1/Editor/Unity. The machine has no display; the test scripts run Unity in batch mode.
+INPUTS: Assets/Traceback/Presentation/UI/Ui.cs, Assets/Traceback/Presentation/UI/Theme.cs, Assets/Traceback/Tests/PlayMode/SmokeTests.cs (style reference for PlayMode tests)
+DECISIONS ALREADY MADE:
+- Palette (Theme.cs, values only; keep every existing field name): Background #0A0E1A, Panel #111827, PanelAlt #172033, Cyan #22E5F0, CyanDim #127A85, Amber #FFB547, Danger #FF3D7F, Text #E8F1FF, TextDim #8A97B0, Disabled #2A3347. Add new fields: Magenta #FF2BD6, Navy #060913, Edge #22E5F0 at alpha 0.55, Grid #22E5F0 at alpha 0.05.
+- Color roles: cyan for the player and safe states; magenta or Danger for the enemy and danger. Grid and scanline alpha at most 0.06.
+- New file Assets/Traceback/Presentation/UI/Neon.cs, public static class Neon, with sprites created lazily once and cached (static fields; textures with hideFlags = HideFlags.DontSave, filterMode Bilinear, wrapMode Clamp):
+  - Sprite Rounded: a 64x64 white rounded rectangle with corner radius 16 and anti-aliased edges, sliced with border 20 on each side.
+  - Sprite RoundedEdge: the same shape as an outline only (3 px stroke, anti-aliased), same border.
+  - Sprite Glow: a 128x128 white rounded rectangle whose alpha falls off smoothly (smoothstep) over 40 px outside a 48x48 core; border 60; meant to sit behind a panel and extend past it.
+  - Sprite VerticalGradient: 4x64, white with alpha 1 at the top falling to 0.6 at the bottom; tint it with Image.color.
+  - Texture2D GridTexture: 64x64 tile, transparent except 1 px lines on its left column and bottom row (white, alpha 1), wrapMode Repeat; plus scanlines (every 4th row, white, alpha 0.5). Tint and alpha come from the RawImage color (Theme.Grid).
+  - enum NeonIcon { Bandwidth, Shield, Trace, Integrity, Attack, Lock } and Sprite Icon(NeonIcon icon): 64x64 white anti-aliased shapes drawn from simple geometry (Bandwidth: lightning bolt; Shield: shield outline; Trace: eye or radar ring; Integrity: diamond; Attack: chevron or sword; Lock: padlock). Each must be recognizable at 40 px.
+  - Image Panel(string name, RectTransform parent, Color fill, Color edge): a Rounded fill Image (Image.Type.Sliced), with a child "Edge" (RoundedEdge, color edge, stretched, raycastTarget false). Returns the fill Image.
+  - Image AddGlow(RectTransform target, Color color, float spread): creates a sibling "Glow" Image placed directly before the target in the hierarchy, using the Glow sprite, color with the given alpha, anchored to the target's rect, expanded by spread canvas units on every side, raycastTarget false, with LayoutElement.ignoreLayout = true. Returns it, so callers can toggle or recolor it.
+  - void Backdrop(RectTransform parent): adds full-stretch children (first in the hierarchy): "Backdrop" (VerticalGradient Image tinted from Theme.PanelAlt to Theme.Navy) and "Grid" (RawImage of GridTexture, color Theme.Grid, uvRect sized so one tile is 64 canvas units; update the uvRect from the rect size in a small component or once on creation). Both have raycastTarget false.
+  - Sprites and textures must not leak: each is created once per app run.
+- Ui.cs changes, keeping every signature: Ui.Panel uses Neon.Rounded with Image.Type.Sliced (for any panel, including bar backs and fills); Ui.Button's Image uses Neon.Rounded with Image.Type.Sliced. Nothing else in Ui.cs changes. Do not add Edge children in Ui.Panel (screens opt in through Neon.Panel).
+- Tests: new file Assets/Traceback/Tests/PlayMode/NeonTests.cs (assembly Traceback.Tests.PlayMode, namespace Traceback.Tests), [Test] or [UnityTest] methods:
+  1. Rounded, RoundedEdge, Glow and VerticalGradient are non-null, have the stated pixel sizes and borders, and a second access returns the same instance.
+  2. Rounded's corner pixel (0,0) has alpha < 0.05 and its centre has alpha > 0.95; Glow's centre alpha > 0.95 and its corner alpha < 0.05.
+  3. Every NeonIcon value returns a distinct non-null sprite with at least 5 percent of pixels at alpha > 0.5.
+  4. Neon.Panel and AddGlow build the stated hierarchy (Edge child, Glow sibling placed before the target, ignoreLayout true, raycastTarget false).
+  5. Backdrop adds exactly two children at sibling indices 0 and 1, with raycastTarget false.
+INSTRUCTIONS:
+ 1. Read the INPUTS. Write Neon.cs and the Theme.cs and Ui.cs changes as specified.
+ 2. Write NeonTests.cs.
+ 3. Run `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/run-playmode-tests.sh` from the repository root. Delete Logs/playmode-results.xml before each run, so a stale file can't fool you. Fix your code until every test passes (the 5 existing smoke tests plus yours; the 4 LayoutScreenshots tests are skipped). At most 5 Unity runs.
+ 4. Then run `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/run-editmode-tests.sh` once and confirm 141/141.
+ 5. Discard Unity's play-time change to the font asset: `git checkout -- Assets/Traceback/Content/Resources/Fonts/TracebackFont.asset`.
+CONSTRAINTS: Do not change any screen, CardView, UiRoot, Core, content, catalog or existing test. Do not commit or push. Ask before any change outside OUTPUT and MAY MODIFY.
+OUTPUT: Assets/Traceback/Presentation/UI/Neon.cs, Assets/Traceback/Tests/PlayMode/NeonTests.cs, report in _orchestrator/outputs/S9.T16/return.md
+MAY MODIFY: Assets/Traceback/Presentation/UI/Theme.cs, Assets/Traceback/Presentation/UI/Ui.cs
+EXAMPLE OF EXPECTED OUTPUT: Neon.Panel("Card", parent, Theme.PanelAlt, Theme.Edge) gives a rounded dark panel with a thin cyan outline; Neon.AddGlow(card.rectTransform, Theme.Cyan, 24) puts a soft cyan halo behind it.
+ACCEPTANCE CRITERIA:
+ [ ] NeonTests pass, the 5 smoke tests still pass, and Edit Mode is 141/141
+ [ ] every existing Theme field and Ui signature is unchanged
+ [ ] no file outside OUTPUT and MAY MODIFY changed (apart from Unity-generated .meta files for the new files)
+VALIDATION: cd /home/developer/projects/games && python3 -I -c "import xml.etree.ElementTree as E;r=E.parse('Logs/playmode-results.xml').getroot();n=[t.get('name') for t in r.iter('test-case') if t.get('result')=='Passed'];print(r.get('result'),len(n));assert r.get('result')=='Passed' and len(n)>=10" ; echo "exit=$?"
+NEW LITERALS: Neon, NeonIcon, Rounded, RoundedEdge, Glow, VerticalGradient, GridTexture, Icon, Panel, AddGlow, Backdrop, Edge, Grid, Magenta, Navy, NeonTests, Bandwidth, Shield, Trace, Integrity, Attack, Lock
+
+=== TASK S9.T17 ===
+POLICY: Ask-first (it defines the motion interface every screen task uses)
+Your job: Build a small code-only animation helper (Motion) that later tasks will use: fade, slide-in, eased value, pop and floating text. Make UiRoot fade each screen in when it is shown. Make sure animations never block input, GameApp.Busy or the tests, and that the screenshot test captures final states.
+ROLE: Senior Unity engineer (uGUI, coroutines/update loops, PlayMode tests)
+CONTEXT: Repository /home/developer/projects/games, a Unity 6000.3.30f1 portrait game with a uGUI interface built in code. Assets/Traceback/Presentation/UI/UiRoot.cs is a MonoBehaviour implementing IUiHost; ShowScreen(AppScreen, RunState) hides the other screen roots and activates the chosen IScreenView.Root (a RectTransform). The tests drive the game through GameApp and yield a frame or two between steps (see Assets/Traceback/Tests/PlayMode/SmokeTests.cs). The opt-in screenshot test Assets/Traceback/Tests/PlayMode/LayoutScreenshots.cs renders screens a frame or two after each step, so it must see final, not mid-animation, states. No DOTween or any other package may be added.
+PROJECT RULES: C# 9, namespace Traceback.Presentation, no new packages. Zero attribution: no assistant, model or agent product names anywhere. Unity is at ~/Unity/6000.3.30f1/Editor/Unity. The machine has no display; Unity runs in batch mode.
+INPUTS: Assets/Traceback/Presentation/UI/UiRoot.cs, Assets/Traceback/Tests/PlayMode/SmokeTests.cs, Assets/Traceback/Tests/PlayMode/LayoutScreenshots.cs
+DECISIONS ALREADY MADE:
+- New file Assets/Traceback/Presentation/UI/Motion.cs:
+  - public static class Motion, with public static bool Enabled = true. When false, every call applies its end state at once and returns.
+  - A hidden runner MonoBehaviour (internal sealed class MotionRunner) is created on the first call, on a GameObject named "Motion" with DontDestroyOnLoad and HideFlags.HideInHierarchy. It advances tweens in Update using Time.unscaledDeltaTime.
+  - Each tween has a target UnityEngine.Object and a channel string. Starting a tween with the same target and channel replaces the old one (no fighting). A tween whose target has been destroyed is dropped silently. Exceptions in one tween callback must not stop the others (catch, Debug.LogException once, drop it).
+  - Easing: public static float EaseOutCubic(float t) and EaseOutBack(float t) (overshoot 1.70158).
+  - API (all durations in seconds; each returns void):
+    Fade(CanvasGroup group, float from, float to, float duration) — changes alpha only; never changes interactable or blocksRaycasts.
+    SlideIn(RectTransform rt, Vector2 offset, float duration, float delay) — layout-safe: on its first frame it captures rt.localPosition (the position the layout gave it), starts at that position plus offset, eases (EaseOutCubic) back to it, and sets it exactly at the end.
+    Value(UnityEngine.Object owner, string channel, float from, float to, float duration, Action<float> apply) — EaseOutCubic; apply(to) is always called at the end.
+    Pop(RectTransform rt, float scale, float duration) — localScale 1 → scale → 1 with EaseOutBack; it always ends at exactly Vector3.one.
+    FloatText(RectTransform parent, TMP_FontAsset font, string text, Color color, Vector2 anchoredPosition, float size) — spawns a TMP label (raycastTarget false, LayoutElement.ignoreLayout true) that rises 80 canvas units and fades over 0.6 s, then destroys itself. When Enabled is false it spawns nothing.
+  - Durations used by callers: 0.15-0.35 s (FloatText 0.6 s).
+- UiRoot.ShowScreen: after activating the view root, ensure it has a CanvasGroup and call Motion.Fade(group, 0, 1, 0.2f). Nothing else in UiRoot changes.
+- LayoutScreenshots.cs: in its [UnitySetUp] save Motion.Enabled and set it to false; restore it in [UnityTearDown]. No other change to that file.
+- Tests: new file Assets/Traceback/Tests/PlayMode/MotionTests.cs (assembly Traceback.Tests.PlayMode, namespace Traceback.Tests). [UnityTest]s, each restoring Motion.Enabled:
+  1. Value reaches exactly the end value after its duration plus 2 frames, and the applied values change monotonically between.
+  2. With Enabled false, Fade, Value, SlideIn and Pop apply end states in the same frame; FloatText creates no object.
+  3. A second Value on the same owner and channel replaces the first (only the second's apply runs afterwards).
+  4. Destroying a target mid-tween logs no error (LogAssert.NoUnexpectedReceived).
+  5. SlideIn on a child of a HorizontalLayoutGroup ends at exactly its layout position; Pop ends at Vector3.one.
+  6. Boot the real scene (as SmokeTests does, backing up and restoring save files and PlayerPrefs the same way). Right after RequestNewRun, the Map screen root's CanvasGroup has blocksRaycasts true and interactable true while alpha < 1, and within 0.5 s alpha is 1.
+INSTRUCTIONS:
+ 1. Read the INPUTS. Write Motion.cs and the UiRoot.cs and LayoutScreenshots.cs changes.
+ 2. Write MotionTests.cs.
+ 3. Run `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/run-playmode-tests.sh` from the repository root. Delete Logs/playmode-results.xml before each run. Fix until all tests pass (the existing smoke tests plus yours, and NeonTests if present). At most 5 Unity runs.
+ 4. Run `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/capture-screenshots.sh` once; all 4 LayoutScreenshots tests must pass and 24 PNGs must exist.
+ 5. Run `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/run-editmode-tests.sh` once and confirm 141/141.
+ 6. Discard Unity's play-time change to the font asset: `git checkout -- Assets/Traceback/Content/Resources/Fonts/TracebackFont.asset`.
+CONSTRAINTS: Do not change screens, CardView, Ui.cs, Theme.cs, Neon.cs, Core, content, catalog or other tests. Do not commit or push. Ask before any change outside OUTPUT and MAY MODIFY.
+OUTPUT: Assets/Traceback/Presentation/UI/Motion.cs, Assets/Traceback/Tests/PlayMode/MotionTests.cs, report in _orchestrator/outputs/S9.T17/return.md
+MAY MODIFY: Assets/Traceback/Presentation/UI/UiRoot.cs, Assets/Traceback/Tests/PlayMode/LayoutScreenshots.cs
+EXAMPLE OF EXPECTED OUTPUT: Motion.Value(bar, "fill", 0.4f, 0.7f, 0.3f, r => SetFill(r)) eases a bar from 40 to 70 percent in 0.3 s; with Motion.Enabled = false, SetFill(0.7f) runs at once.
+ACCEPTANCE CRITERIA:
+ [ ] MotionTests and the smoke tests pass; the 4 screenshot tests pass with 24 PNGs; Edit Mode is 141/141
+ [ ] Fade never changes interactable or blocksRaycasts
+ [ ] no file outside OUTPUT and MAY MODIFY changed (apart from Unity-generated .meta files for the new files)
+VALIDATION: cd /home/developer/projects/games && python3 -I -c "import xml.etree.ElementTree as E;r=E.parse('Logs/screenshots-results.xml').getroot();print(r.get('result'),r.get('passed'));assert r.get('result')=='Passed' and r.get('passed')=='4'" && test "$(ls Logs/screenshots/*.png | wc -l)" -ge 24 ; echo "exit=$?"
+NEW LITERALS: Motion, MotionRunner, Enabled, EaseOutCubic, EaseOutBack, Fade, SlideIn, Value, Pop, FloatText, MotionTests

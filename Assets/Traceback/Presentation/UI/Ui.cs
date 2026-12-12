@@ -38,6 +38,8 @@ namespace Traceback.Presentation
         {
             RectTransform rt = Rect(name, parent);
             Image image = rt.gameObject.AddComponent<Image>();
+            image.sprite = Neon.Rounded;
+            image.type = Image.Type.Sliced;
             image.color = color;
             return image;
         }
@@ -65,6 +67,8 @@ namespace Traceback.Presentation
         {
             RectTransform rt = Rect(name, parent);
             Image image = rt.gameObject.AddComponent<Image>();
+            image.sprite = Neon.Rounded;
+            image.type = Image.Type.Sliced;
             image.color = Color.white;
 
             UnityEngine.UI.Button button = rt.gameObject.AddComponent<UnityEngine.UI.Button>();

@@ -108,6 +108,13 @@ namespace Traceback.Presentation
 
             IScreenView view = GetOrBuild(screen);
             view.Root.gameObject.SetActive(true);
+            CanvasGroup group = view.Root.GetComponent<CanvasGroup>();
+            if (group == null)
+            {
+                group = view.Root.gameObject.AddComponent<CanvasGroup>();
+            }
+
+            Motion.Fade(group, 0f, 1f, 0.2f);
             _current = screen;
             _hasCurrent = true;
             view.Render(state, NoEvents);

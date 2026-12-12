@@ -69,6 +69,7 @@ namespace Traceback.Tests
 
         private readonly Dictionary<string, byte[]> _savedFiles = new Dictionary<string, byte[]>();
         private readonly List<string> _failures = new List<string>();
+        private bool _oldMotionEnabled;
         private RenderTexture _rt;
         private GameObject _camGo;
         private Camera _cam;
@@ -86,6 +87,8 @@ namespace Traceback.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            _oldMotionEnabled = Motion.Enabled;
+            Motion.Enabled = false;
             _savedFiles.Clear();
             _failures.Clear();
             foreach (string name in SaveFileNames)
@@ -129,6 +132,7 @@ namespace Traceback.Tests
             RestorePref(LanguagePref, _oldLanguagePref);
             PlayerPrefs.Save();
             Environment.SetEnvironmentVariable(SeedEnv, _oldSeedEnv);
+            Motion.Enabled = _oldMotionEnabled;
             yield break;
         }
 

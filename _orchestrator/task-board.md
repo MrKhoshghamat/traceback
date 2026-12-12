@@ -31,3 +31,7 @@
 | S6.T13 | Save review follow-ups | Accepted (first try; 63,562 tokens, 52 s) | T3 / T3 | Core/Save, SaveTests |
 | S7.T14 | PlayMode smoke tests | Accepted (first try; 82,168 tokens, 114 s; orchestrator added a direct glyph check) | T3 / T3 | Tests/PlayMode |
 | S8.T15 | Layout screenshots | Accepted (94,496 tokens, 305 s; orchestrator review of the images found a label bug its checks missed; check added, bug fixed) | T3 / T3 | Tests/PlayMode |
+| S9.T16 | Neon kit | Accepted (first try; flags F1-F4 to confirm) | Sonnet Medium / Sonnet Medium | UI/Neon.cs |
+| S9.T17 | Motion kit | Accepted (first try; flags F1-F5 to confirm) | Sonnet Medium / Sonnet Medium | UI/Motion.cs |
+
+Launch s9: S9.T16+S9.T17, Sonnet Medium, 95,723 tokens, 284 s. Orchestrator rerun: Edit Mode 141, PlayMode 18 (+4 skipped), screenshots 4/4 (24 PNGs).
