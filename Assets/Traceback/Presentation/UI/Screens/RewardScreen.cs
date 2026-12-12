@@ -13,6 +13,8 @@ namespace Traceback.Presentation
         private int _token;
         private int _revision = -1;
         private int _selected = -1;
+        private bool _animate;
+        private Image _takeGlow;
 
         private TMP_Text _title;
         private TMP_Text _subtitle;
@@ -34,8 +36,11 @@ namespace Traceback.Presentation
             Root = Ui.Rect("Reward", parent);
             Ui.Stretch(Root);
             Ui.VStack(Root, 24, 40);
+            _animate = true;
+            Root.gameObject.AddComponent<ShowHook>().Shown = () => _animate = true;
 
             _title = Ui.Label("Title", Root, font, 68, Theme.Cyan, TextAlignmentOptions.Center);
+            Neon.TextGlow(_title, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.55f));
             _subtitle = Ui.Label("Subtitle", Root, font, 38, Theme.TextDim, TextAlignmentOptions.Center);
 
             RectTransform topGap = Ui.Rect("TopGap", Root);
@@ -47,9 +52,11 @@ namespace Traceback.Presentation
             RectTransform bottomGap = Ui.Rect("BottomGap", Root);
             Ui.Size(bottomGap, -1, -1, -1, 1);
 
-            _take = Ui.Button("Take", Root, font, Theme.Cyan, Theme.Background, 50, OnTake, out _takeLabel);
+            _take = Ui.Button("Take", Root, font, Theme.Cyan, Theme.Navy, 50, OnTake, out _takeLabel);
+            _takeGlow = Neon.AddGlow((RectTransform)_take.transform, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.4f), 16f);
             TMP_Text skipLabel;
-            Ui.Button("Skip", Root, font, Theme.PanelAlt, Theme.Text, 50, OnSkip, out skipLabel);
+            Button skip = Ui.Button("Skip", Root, font, Theme.PanelAlt, Theme.Text, 50, OnSkip, out skipLabel);
+            AddEdge(skip, Theme.Cyan);
             _skipLabel = skipLabel;
         }
 
@@ -101,6 +108,39 @@ namespace Traceback.Presentation
             }
 
             ShowSelection();
+
+            if (_animate)
+            {
+                _animate = false;
+                PlayShowMotion();
+            }
+        }
+
+        // The cards rise in one after another. The slide starts a few frames late so the layout is settled. With motion off this does nothing.
+        private void PlayShowMotion()
+        {
+            if (!Motion.Enabled)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                Motion.SlideIn(_slots[i].Root, new Vector2(0f, -90f), 0.3f, 0.04f + 0.06f * i);
+            }
+        }
+
+        // A thin outline over a button's fill and under its label.
+        private static void AddEdge(Button button, Color color)
+        {
+            RectTransform rt = Ui.Rect("Edge", (RectTransform)button.transform);
+            Ui.Stretch(rt);
+            rt.SetAsFirstSibling();
+            Image edge = rt.gameObject.AddComponent<Image>();
+            edge.sprite = Neon.RoundedEdge;
+            edge.type = Image.Type.Sliced;
+            edge.color = color;
+            edge.raycastTarget = false;
         }
 
         private void ShowSelection()
@@ -113,6 +153,8 @@ namespace Traceback.Presentation
             }
 
             _take.interactable = _selected >= 0;
+            _takeGlow.gameObject.SetActive(_selected >= 0);
+            _takeLabel.color = _selected >= 0 ? Theme.Navy : Theme.TextDim;
         }
 
         private bool SameIds(List<string> ids)
@@ -144,6 +186,7 @@ namespace Traceback.Presentation
             _slots.Clear();
             _shownIds.Clear();
             _selected = -1;
+            _animate = true;
 
             for (int i = 0; i < ids.Count; i++)
             {

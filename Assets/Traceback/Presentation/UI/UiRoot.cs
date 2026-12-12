@@ -59,8 +59,11 @@ namespace Traceback.Presentation
 
             var canvasRect = (RectTransform)transform;
 
-            Image background = Ui.Panel("Background", canvasRect, Theme.Background);
+            // Solid navy, then the gradient and the faint grid, so every screen shows them through its transparent root.
+            Image background = Ui.Panel("Background", canvasRect, Theme.Navy);
             Ui.Stretch(background.rectTransform);
+            Neon.Backdrop(canvasRect);
+            background.rectTransform.SetAsFirstSibling();
 
             _screenLayer = Ui.Rect("Screens", canvasRect);
             Ui.Stretch(_screenLayer);

@@ -14,6 +14,9 @@ namespace Traceback.Presentation
         private const int WarningPercent = 70;
         private const int DangerPercent = 90;
 
+        private static readonly Color PanelFill = new Color(Theme.Panel.r, Theme.Panel.g, Theme.Panel.b, 0.85f);
+        private static readonly Color EnemyNameColor = Color.Lerp(Theme.Magenta, Theme.Text, 0.25f);
+
         private UiContext _ctx;
         private GameApp _app;
         private int _token;
@@ -28,6 +31,14 @@ namespace Traceback.Presentation
         private readonly List<GameEvent> _history = new List<GameEvent>();
         private readonly List<HandCard> _hand = new List<HandCard>();
         private readonly TMP_Text[] _logLines = new TMP_Text[LogVisible];
+
+        private readonly List<IconTag> _iconTags = new List<IconTag>();
+        private Image _traceGlow;
+        private Image _playGlow;
+        private IconTag _intentTag;
+        private RectTransform _enemyPanel;
+        private RectTransform _enemyShieldRow;
+        private Image _enemyShieldIcon;
 
         private RectTransform _traceBox;
         private TMP_Text _traceLabel;
@@ -83,6 +94,7 @@ namespace Traceback.Presentation
             _token = _app.ScreenToken;
             TrackLog(state, events);
             Refresh(state);
+            PlayEvents(events);
         }
 
         public void Relocalize(RunState state)
@@ -96,7 +108,7 @@ namespace Traceback.Presentation
         private void BuildTop()
         {
             TMP_FontAsset font = _ctx.Font;
-            RectTransform top = Ui.Panel("Top", Root, Theme.Panel).rectTransform;
+            RectTransform top = CombatKit.Panel("Top", Root, PanelFill, Theme.Edge).rectTransform;
             Ui.Anchor(top, new Vector2(0f, 0.84f), Vector2.one);
             Ui.VStack(top, 8, 24);
 
@@ -104,7 +116,10 @@ namespace Traceback.Presentation
             Ui.VStack(_traceBox, 6, 0);
             _traceLabel = Ui.Label("Trace", _traceBox, font, 44, Theme.Cyan, TextAlignmentOptions.Left);
             Ui.Size(_traceLabel, -1, 54);
-            _traceBar = NewBar("TraceBar", _traceBox, 28);
+            _iconTags.Add(new IconTag(_traceLabel, CombatKit.Icon(_traceLabel.rectTransform, NeonIcon.Trace, 40f, Theme.Cyan)));
+            _traceBar = NewBar("TraceBar", _traceBox, 28, true);
+            _traceGlow = Neon.AddGlow(_traceBar.Back, new Color(Theme.Amber.r, Theme.Amber.g, Theme.Amber.b, 0.5f), 12f);
+            _traceGlow.gameObject.SetActive(false);
             _traceWarning = Ui.Label("TraceWarning", _traceBox, font, 34, Theme.Amber, TextAlignmentOptions.Left);
             Ui.Size(_traceWarning, -1, 44);
 
@@ -113,6 +128,8 @@ namespace Traceback.Presentation
             Ui.Size(_intentRow, -1, 56);
             _intentLabel = Ui.Label("Intent", _intentRow, font, 40, Theme.Text, TextAlignmentOptions.Left);
             Ui.Size(_intentLabel, -1, 52, 1, -1);
+            _intentTag = new IconTag(_intentLabel, CombatKit.Icon(_intentLabel.rectTransform, NeonIcon.Attack, 40f, Theme.Magenta));
+            _iconTags.Add(_intentTag);
             _turnLabel = Ui.Label("Turn", _intentRow, font, 36, Theme.TextDim, TextAlignmentOptions.Right);
             Ui.Size(_turnLabel, 280, 52);
         }
@@ -124,18 +141,37 @@ namespace Traceback.Presentation
             Ui.Anchor(center, new Vector2(0f, 0.42f), new Vector2(1f, 0.84f));
             Ui.VStack(center, 10, 24);
 
-            _enemyName = Ui.Label("EnemyName", center, font, 54, Theme.Cyan, TextAlignmentOptions.Center);
+            // The enemy: a magenta-edged panel with a soft magenta glow.
+            Image enemy = CombatKit.Panel("EnemyPanel", center, PanelFill, Theme.Magenta);
+            _enemyPanel = enemy.rectTransform;
+            Ui.VStack(_enemyPanel, 8, 16);
+            Neon.AddGlow(_enemyPanel, new Color(Theme.Magenta.r, Theme.Magenta.g, Theme.Magenta.b, 0.3f), 18f);
+
+            _enemyName = Ui.Label("EnemyName", _enemyPanel, font, 54, EnemyNameColor, TextAlignmentOptions.Center);
+            _enemyName.fontStyle = FontStyles.Bold;
+            _enemyName.overflowMode = TextOverflowModes.Overflow;
             Ui.Size(_enemyName, -1, 66);
-            _enemyIntegrity = Ui.Label("EnemyIntegrity", center, font, 38, Theme.Text, TextAlignmentOptions.Center);
+            _enemyIntegrity = Ui.Label("EnemyIntegrity", _enemyPanel, font, 38, Theme.Text, TextAlignmentOptions.Center);
             Ui.Size(_enemyIntegrity, -1, 48);
-            _enemyBar = NewBar("EnemyBar", center, 26);
-            _enemyShield = Ui.Label("EnemyShield", center, font, 36, Theme.Cyan, TextAlignmentOptions.Center);
-            Ui.Size(_enemyShield, -1, 46);
-            _logTitle = Ui.Label("LogTitle", center, font, 32, Theme.TextDim, TextAlignmentOptions.Left);
+            _enemyBar = NewBar("EnemyBar", _enemyPanel, 26, false);
+            _enemyShieldRow = Ui.Rect("EnemyShieldRow", _enemyPanel);
+            HorizontalLayoutGroup shieldGroup = Ui.HStack(_enemyShieldRow, 12, 0);
+            shieldGroup.childForceExpandHeight = false;
+            Ui.Size(_enemyShieldRow, -1, 46);
+            _enemyShieldIcon = CombatKit.Icon(_enemyShieldRow, NeonIcon.Shield, 40f, Theme.Cyan);
+            Ui.Size(_enemyShieldIcon.rectTransform, 40f, 40f, 0, 0);
+            _enemyShieldIcon.rectTransform.GetComponent<LayoutElement>().ignoreLayout = false;
+            _enemyShield = Ui.Label("EnemyShield", _enemyShieldRow, font, 36, Theme.Cyan, TextAlignmentOptions.Center);
+            Ui.Size(_enemyShield, -1, 46, 0, -1);
+
+            Image log = CombatKit.Panel("LogPanel", center, new Color(Theme.Panel.r, Theme.Panel.g, Theme.Panel.b, 0.6f), Theme.Disabled);
+            RectTransform logRoot = log.rectTransform;
+            Ui.VStack(logRoot, 4, 14);
+            _logTitle = Ui.Label("LogTitle", logRoot, font, 32, Theme.TextDim, TextAlignmentOptions.Left);
             Ui.Size(_logTitle, -1, 42);
             for (int i = 0; i < LogVisible; i++)
             {
-                TMP_Text line = Ui.Label("Log" + i, center, font, 30, Theme.Text, TextAlignmentOptions.Left);
+                TMP_Text line = Ui.Label("Log" + i, logRoot, font, 30, Theme.Text, TextAlignmentOptions.Left);
                 line.textWrappingMode = TextWrappingModes.NoWrap;
                 Ui.Size(line, -1, 40);
                 _logLines[i] = line;
@@ -145,7 +181,7 @@ namespace Traceback.Presentation
         private void BuildBottom()
         {
             TMP_FontAsset font = _ctx.Font;
-            RectTransform bottom = Ui.Panel("Bottom", Root, Theme.Panel).rectTransform;
+            RectTransform bottom = CombatKit.Panel("Bottom", Root, PanelFill, Theme.Edge).rectTransform;
             Ui.Anchor(bottom, Vector2.zero, new Vector2(1f, 0.42f));
             Ui.VStack(bottom, 10, 12);
 
@@ -153,7 +189,7 @@ namespace Traceback.Presentation
             _previewRow = Ui.Rect("PreviewRow", bottom);
             Ui.HStack(_previewRow, 12, 0);
             Ui.Size(_previewRow, -1, 190);
-            _previewPanel = Ui.Panel("Preview", _previewRow, Theme.PanelAlt).rectTransform;
+            _previewPanel = CombatKit.Panel("Preview", _previewRow, Theme.PanelAlt, Theme.CyanDim).rectTransform;
             Ui.Size(_previewPanel, -1, -1, 1, -1);
             Ui.VStack(_previewPanel, 2, 10);
             _previewEffects = Ui.Label("Effects", _previewPanel, font, 28, Theme.TextDim, TextAlignmentOptions.Left);
@@ -162,8 +198,9 @@ namespace Traceback.Presentation
             Ui.Size(_previewTrace, -1, 40);
             _previewStatus = Ui.Label("Status", _previewPanel, font, 28, Theme.TextDim, TextAlignmentOptions.Left);
             Ui.Size(_previewStatus, -1, 66);
-            _play = Ui.Button("Play", _previewRow, font, Theme.Cyan, Theme.Background, 46, OnPlay, out _playLabel);
+            _play = Ui.Button("Play", _previewRow, font, Theme.Cyan, Theme.Navy, 46, OnPlay, out _playLabel);
             Ui.Size(_play, 300, -1);
+            _playGlow = Neon.AddGlow((RectTransform)_play.transform, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.45f), 14f);
 
             // Hand.
             RectTransform handContent;
@@ -186,11 +223,15 @@ namespace Traceback.Presentation
             _statsBottom = Ui.Rect("StatsBottom", _statsBox);
             Ui.HStack(_statsBottom, 8, 0);
             _integrityLabel = StatLabel("Integrity", _statsTop);
+            _iconTags.Add(new IconTag(_integrityLabel, CombatKit.Icon(_integrityLabel.rectTransform, NeonIcon.Integrity, 36f, Theme.Cyan)));
             _shieldLabel = StatLabel("Shield", _statsTop);
+            _iconTags.Add(new IconTag(_shieldLabel, CombatKit.Icon(_shieldLabel.rectTransform, NeonIcon.Shield, 36f, Theme.Cyan)));
             _bandwidthLabel = StatLabel("Bandwidth", _statsBottom);
+            _iconTags.Add(new IconTag(_bandwidthLabel, CombatKit.Icon(_bandwidthLabel.rectTransform, NeonIcon.Bandwidth, 36f, Theme.Cyan)));
             _pilesLabel = StatLabel("Piles", _statsBottom);
             _endTurn = Ui.Button("EndTurn", _statsRow, font, Theme.PanelAlt, Theme.Text, 44, OnEndTurn, out _endTurnLabel);
             Ui.Size(_endTurn, 300, -1);
+            CombatKit.Edge(_endTurn, Theme.Cyan);
         }
 
         private TMP_Text StatLabel(string name, RectTransform parent)
@@ -200,18 +241,45 @@ namespace Traceback.Presentation
             return label;
         }
 
-        private static Bar NewBar(string name, RectTransform parent, float height)
+        private static Bar NewBar(string name, RectTransform parent, float height, bool gradient)
         {
             Image back = Ui.Panel(name, parent, Theme.PanelAlt);
             Ui.Size(back.rectTransform, -1, height);
             Image fill = Ui.Panel("Fill", back.rectTransform, Theme.Cyan);
-            return new Bar(fill);
+            if (gradient)
+            {
+                fill.sprite = Neon.VerticalGradient;
+                fill.type = Image.Type.Simple;
+            }
+
+            return new Bar(back.rectTransform, fill, gradient);
         }
 
+        // Cyan at empty, Amber at the warning level, Magenta near the maximum.
+        private static Color TraceColor(float ratio)
+        {
+            float warn = WarningPercent / 100f;
+            if (ratio <= warn)
+            {
+                return Color.Lerp(Theme.Cyan, Theme.Amber, ratio / warn);
+            }
+
+            return Color.Lerp(Theme.Amber, Theme.Magenta, (ratio - warn) / (1f - warn));
+        }
+
+        // The fill eases to the new ratio; with motion off it lands there at once.
         private static void SetBar(Bar bar, float ratio, Color color, bool rtl)
         {
             ratio = Mathf.Clamp01(ratio);
-            bar.Fill.color = color;
+            float from = bar.Ratio < 0f ? ratio : bar.Ratio;
+            bar.Ratio = ratio;
+            bar.Color = color;
+            Motion.Value(bar.Fill, "fill", from, ratio, 0.35f, v => ApplyBar(bar, v, rtl));
+        }
+
+        private static void ApplyBar(Bar bar, float ratio, bool rtl)
+        {
+            bar.Fill.color = bar.Gradient ? TraceColor(ratio) : bar.Color;
             RectTransform rt = bar.Fill.rectTransform;
             rt.anchorMin = new Vector2(rtl ? 1f - ratio : 0f, 0f);
             rt.anchorMax = new Vector2(rtl ? 1f : ratio, 1f);
@@ -249,13 +317,21 @@ namespace Traceback.Presentation
             Color traceColor = LevelColor(level);
             loc.Apply(_traceLabel, loc.Text("ui.combat.trace", combat.Trace));
             _traceLabel.color = traceColor;
-            SetBar(_traceBar, rules.TraceMax > 0 ? (float)combat.Trace / rules.TraceMax : 0f, traceColor, rtl);
+            float traceRatio = rules.TraceMax > 0 ? Mathf.Clamp01((float)combat.Trace / rules.TraceMax) : 0f;
+            SetBar(_traceBar, traceRatio, traceColor, rtl);
+            Color glowColor = TraceColor(traceRatio);
+            glowColor.a = 0.5f;
+            _traceGlow.color = glowColor;
+            _traceGlow.gameObject.SetActive(level >= 1);
             loc.Apply(_traceWarning, level >= 1 ? loc.Text("ui.combat.trace_warning") : string.Empty);
             _traceWarning.color = traceColor;
 
             IntentDef intent = CombatRules.CurrentIntent(db, state);
             string intentText = intent == null ? string.Empty : IntentText.Describe(intent, _app.Catalog, loc.Lang);
             loc.Apply(_intentLabel, loc.Text("ui.combat.intent", intentText));
+            _intentTag.Icon.sprite = Neon.Icon(intent != null && intent.Kind == IntentKind.Shield ? NeonIcon.Shield
+                : intent != null && intent.Kind == IntentKind.Trace ? NeonIcon.Trace
+                : NeonIcon.Attack);
             loc.Apply(_turnLabel, loc.Text("ui.combat.turn", combat.Turn));
 
             // Center: enemy and log.
@@ -264,6 +340,7 @@ namespace Traceback.Presentation
             loc.Apply(_enemyName, enemyName);
             loc.Apply(_enemyIntegrity, loc.Text("ui.combat.enemy_integrity", enemyName, combat.EnemyIntegrity, combat.EnemyMaxIntegrity));
             SetBar(_enemyBar, combat.EnemyMaxIntegrity > 0 ? (float)combat.EnemyIntegrity / combat.EnemyMaxIntegrity : 0f, Theme.Danger, rtl);
+            _enemyShieldRow.gameObject.SetActive(combat.EnemyShield > 0);
             _enemyShield.gameObject.SetActive(combat.EnemyShield > 0);
             loc.Apply(_enemyShield, combat.EnemyShield > 0 ? loc.Text("ui.combat.enemy_shield", combat.EnemyShield) : string.Empty);
             loc.Apply(_logTitle, loc.Text("ui.combat.log_title"));
@@ -275,6 +352,7 @@ namespace Traceback.Presentation
             loc.Apply(_bandwidthLabel, loc.Text("ui.combat.bandwidth", combat.Bandwidth, rules.BandwidthCap));
             loc.Apply(_pilesLabel, loc.Text("ui.combat.piles", combat.DrawPile.Count, combat.DiscardPile.Count));
             loc.Apply(_playLabel, loc.Text("ui.combat.play"));
+            _enemyName.color = EnemyNameColor;
             loc.Apply(_endTurnLabel, loc.Text("ui.combat.end_turn"));
 
             RefreshSelection();
@@ -323,6 +401,14 @@ namespace Traceback.Presentation
             Mirror(_statsBox, (RectTransform)_endTurn.transform, rtl);
             Mirror(_integrityLabel.rectTransform, _shieldLabel.rectTransform, rtl);
             Mirror(_bandwidthLabel.rectTransform, _pilesLabel.rectTransform, rtl);
+            CombatKit.PlaceGlow(_playGlow, _play.transform);
+            _enemyShieldIcon.transform.SetSiblingIndex(rtl ? 1 : 0);
+
+            // Icons sit at the start edge of their label, which is the right edge in right-to-left.
+            foreach (IconTag tag in _iconTags)
+            {
+                CombatKit.Attach(tag.Label, tag.Icon, rtl);
+            }
         }
 
         private static void Mirror(RectTransform first, RectTransform second, bool rtl)
@@ -400,6 +486,42 @@ namespace Traceback.Presentation
             }
         }
 
+        // ---------- motion ----------
+
+        // Floating numbers and a pop for the last command's events. Does nothing while motion is off.
+        private void PlayEvents(IReadOnlyList<GameEvent> events)
+        {
+            if (events == null || !Motion.Enabled)
+            {
+                return;
+            }
+
+            Localizer loc = _app.Loc;
+            TMP_FontAsset font = _ctx.Font;
+            for (int i = 0; i < events.Count; i++)
+            {
+                GameEvent e = events[i];
+                bool enemy = e.Subject == "enemy";
+                if (e.Kind == EventKind.DamageDealt && e.Amount > 0)
+                {
+                    if (enemy)
+                    {
+                        Motion.FloatText(_enemyPanel, font, "-" + loc.Number(e.Amount), Theme.Danger, Vector2.zero, 72f);
+                        Motion.Pop(_enemyPanel, 1.05f, 0.25f);
+                    }
+                    else if (e.Subject == "player")
+                    {
+                        Motion.FloatText(_statsBox, font, "-" + loc.Number(e.Amount), Theme.Danger, Vector2.zero, 64f);
+                    }
+                }
+                else if (e.Kind == EventKind.ShieldGained && e.Amount > 0)
+                {
+                    RectTransform parent = enemy ? _enemyPanel : _statsBox;
+                    Motion.FloatText(parent, font, "+" + loc.Number(e.Amount), Theme.Cyan, new Vector2(0f, enemy ? -60f : 0f), 64f);
+                }
+            }
+        }
+
         // ---------- hand and preview ----------
 
         private void SyncHand(RunState state)
@@ -416,14 +538,17 @@ namespace Traceback.Presentation
                 return;
             }
 
+            var oldIds = new List<int>();
             foreach (HandCard old in _hand)
             {
+                oldIds.Add(old.InstanceId);
                 old.View.Root.gameObject.SetActive(false);
                 Object.Destroy(old.View.Root.gameObject);
             }
 
             _hand.Clear();
             ContentDb db = _app.Content;
+            int slid = 0;
             for (int i = 0; i < ids.Count; i++)
             {
                 int id = ids[i];
@@ -436,6 +561,12 @@ namespace Traceback.Presentation
 
                 CardView view = CardView.Create(_ctx, _handContent, def, () => OnCard(id));
                 _hand.Add(new HandCard(id, def, view));
+                if (!oldIds.Contains(id))
+                {
+                    // Newly drawn: rises in from below. It waits a few frames so the layout is settled when the slide starts.
+                    Motion.SlideIn(view.Root, new Vector2(0f, -90f), 0.3f, 0.04f + 0.04f * slid);
+                    slid++;
+                }
             }
         }
 
@@ -474,7 +605,7 @@ namespace Traceback.Presentation
                 loc.Apply(_previewTrace, string.Empty);
                 loc.Apply(_previewStatus, loc.Text("ui.combat.select_hint"));
                 _previewStatus.color = Theme.TextDim;
-                _play.interactable = false;
+                SetPlayable(false);
                 return;
             }
 
@@ -499,7 +630,14 @@ namespace Traceback.Presentation
                 loc.Apply(_previewStatus, string.Empty);
             }
 
-            _play.interactable = p.Playable;
+            SetPlayable(p.Playable);
+        }
+
+        private void SetPlayable(bool playable)
+        {
+            _play.interactable = playable;
+            _playGlow.gameObject.SetActive(playable);
+            _playLabel.color = playable ? Theme.Navy : Theme.TextDim;
         }
 
         // ---------- input ----------
@@ -575,11 +713,29 @@ namespace Traceback.Presentation
 
         private sealed class Bar
         {
+            public readonly RectTransform Back;
             public readonly Image Fill;
+            public readonly bool Gradient;
+            public float Ratio = -1f;
+            public Color Color = Theme.Cyan;
 
-            public Bar(Image fill)
+            public Bar(RectTransform back, Image fill, bool gradient)
             {
+                Back = back;
                 Fill = fill;
+                Gradient = gradient;
+            }
+        }
+
+        private sealed class IconTag
+        {
+            public readonly TMP_Text Label;
+            public readonly Image Icon;
+
+            public IconTag(TMP_Text label, Image icon)
+            {
+                Label = label;
+                Icon = icon;
             }
         }
 
@@ -594,6 +750,68 @@ namespace Traceback.Presentation
                 InstanceId = instanceId;
                 Def = def;
                 View = view;
+            }
+        }
+    }
+
+    // Small neon helpers shared by the combat views.
+    internal static class CombatKit
+    {
+        // A Neon.Panel whose edge child does not take part in layout.
+        public static Image Panel(string name, RectTransform parent, Color fill, Color edge)
+        {
+            Image panel = Neon.Panel(name, parent, fill, edge);
+            panel.transform.Find("Edge").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return panel;
+        }
+
+        // An outline over a button's fill and under its label.
+        public static Image Edge(Button button, Color color)
+        {
+            RectTransform rt = Ui.Rect("Edge", (RectTransform)button.transform);
+            Ui.Stretch(rt);
+            rt.SetAsFirstSibling();
+            Image edge = rt.gameObject.AddComponent<Image>();
+            edge.sprite = Neon.RoundedEdge;
+            edge.type = Image.Type.Sliced;
+            edge.color = color;
+            edge.raycastTarget = false;
+            return edge;
+        }
+
+        // An icon that is a child of parent and ignores any layout group on it.
+        public static Image Icon(RectTransform parent, NeonIcon icon, float size, Color color)
+        {
+            RectTransform rt = Ui.Rect("Icon", parent);
+            Image image = rt.gameObject.AddComponent<Image>();
+            image.sprite = Neon.Icon(icon);
+            image.color = color;
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            rt.sizeDelta = new Vector2(size, size);
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return image;
+        }
+
+        // Puts the icon at the start edge of the label and keeps the text clear of it.
+        public static void Attach(TMP_Text label, Image icon, bool rtl)
+        {
+            RectTransform rt = icon.rectTransform;
+            float size = rt.sizeDelta.x;
+            rt.anchorMin = new Vector2(rtl ? 1f : 0f, 0.5f);
+            rt.anchorMax = new Vector2(rtl ? 1f : 0f, 0.5f);
+            rt.pivot = new Vector2(rtl ? 1f : 0f, 0.5f);
+            rt.anchoredPosition = new Vector2(rtl ? -4f : 4f, 0f);
+            float inset = size + 14f;
+            label.margin = new Vector4(rtl ? 0f : inset, 0f, rtl ? inset : 0f, 0f);
+        }
+
+        // Keeps a glow drawn behind its target after siblings have been reordered.
+        public static void PlaceGlow(Image glow, Transform target)
+        {
+            if (glow.transform.GetSiblingIndex() > target.GetSiblingIndex())
+            {
+                glow.transform.SetSiblingIndex(target.GetSiblingIndex());
             }
         }
     }

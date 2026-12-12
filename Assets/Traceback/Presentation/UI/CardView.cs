@@ -12,13 +12,20 @@ namespace Traceback.Presentation
         public const float CardWidth = 300f;
         public const float CardHeight = 420f;
 
+        private const float BadgeWidth = 96f;
+        private const float BadgeHeight = 76f;
+        private const float BadgeSpace = 12f + BadgeWidth + 8f;
+
         private UiContext _ctx;
         private CardDef _card;
         private TMP_Text _name;
         private TMP_Text _cost;
         private TMP_Text _effects;
         private TMP_Text _trace;
-        private Outline _outline;
+        private Image _edge;
+        private Image _glow;
+        private Image _badge;
+        private Image _badgeIcon;
         private CanvasGroup _group;
 
         private CardView()
@@ -42,15 +49,18 @@ namespace Traceback.Presentation
             Ui.Size(view.Root, CardWidth, CardHeight);
             view.Root.GetComponent<LayoutElement>().minHeight = CardHeight;
 
+            Ui.Recolor(button, Theme.Panel);
             view._group = view.Root.gameObject.AddComponent<CanvasGroup>();
-            view._outline = view.Root.gameObject.AddComponent<Outline>();
-            view._outline.effectColor = Theme.Cyan;
-            view._outline.effectDistance = new Vector2(5f, -5f);
-            view._outline.enabled = false;
+            view._edge = CombatKit.Edge(button, Theme.CyanDim);
+            view._glow = Neon.AddGlow(view.Root, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.55f), 14f);
+            view._glow.gameObject.SetActive(false);
 
             view._name = nameLabel;
             view._name.fontSize = 30;
-            view._cost = Ui.Label("Cost", view.Root, ctx.Font, 30, Theme.Cyan, TextAlignmentOptions.TopRight);
+            view._badge = CombatKit.Panel("CostBadge", view.Root, new Color(Theme.CyanDim.r, Theme.CyanDim.g, Theme.CyanDim.b, 0.35f), Theme.Cyan);
+            view._badge.raycastTarget = false;
+            view._badgeIcon = CombatKit.Icon(view._badge.rectTransform, NeonIcon.Bandwidth, 28f, Theme.Cyan);
+            view._cost = Ui.Label("Cost", view.Root, ctx.Font, 26, Theme.Cyan, TextAlignmentOptions.Center);
             view._cost.textWrappingMode = TextWrappingModes.NoWrap;
             view._cost.overflowMode = TextOverflowModes.Overflow;
             view._effects = Ui.Label("Effects", view.Root, ctx.Font, 30, Theme.Text, TextAlignmentOptions.TopLeft);
@@ -66,8 +76,16 @@ namespace Traceback.Presentation
             bool rtl = loc.IsRtl;
 
             // Name and cost share the top strip; they swap sides in right-to-left layout.
-            PlaceTop(_name.rectTransform, rtl ? 0.32f : 0f, rtl ? 1f : 0.68f);
-            PlaceTop(_cost.rectTransform, rtl ? 0f : 0.68f, rtl ? 0.32f : 1f);
+            Ui.Anchor(_name.rectTransform, new Vector2(0f, 0.78f), Vector2.one);
+            _name.rectTransform.offsetMin = new Vector2(rtl ? BadgeSpace : 16f, 0f);
+            _name.rectTransform.offsetMax = new Vector2(rtl ? -16f : -BadgeSpace, -14f);
+            PlaceBadge(_badge.rectTransform, rtl, BadgeHeight, 0f);
+            PlaceBadge(_cost.rectTransform, rtl, BadgeHeight - 34f, 34f);
+            RectTransform icon = _badgeIcon.rectTransform;
+            icon.anchorMin = new Vector2(0.5f, 1f);
+            icon.anchorMax = new Vector2(0.5f, 1f);
+            icon.pivot = new Vector2(0.5f, 1f);
+            icon.anchoredPosition = new Vector2(0f, -6f);
             Ui.Anchor(_effects.rectTransform, new Vector2(0f, 0.2f), new Vector2(1f, 0.76f));
             _effects.rectTransform.offsetMin = new Vector2(16f, 0f);
             _effects.rectTransform.offsetMax = new Vector2(-16f, 0f);
@@ -76,7 +94,7 @@ namespace Traceback.Presentation
             _trace.rectTransform.offsetMax = new Vector2(-16f, 0f);
 
             _name.alignment = loc.Align(TextAlignmentOptions.TopLeft);
-            _cost.alignment = loc.Align(TextAlignmentOptions.TopRight);
+            _cost.alignment = TextAlignmentOptions.Center;
             _effects.alignment = loc.Align(TextAlignmentOptions.TopLeft);
             _trace.alignment = loc.Align(TextAlignmentOptions.BottomLeft);
 
@@ -111,7 +129,8 @@ namespace Traceback.Presentation
 
         public void SetSelected(bool selected)
         {
-            _outline.enabled = selected;
+            _glow.gameObject.SetActive(selected);
+            _edge.color = selected ? Theme.Cyan : Theme.CyanDim;
         }
 
         public void SetDimmed(bool dimmed)
@@ -119,11 +138,15 @@ namespace Traceback.Presentation
             _group.alpha = dimmed ? 0.45f : 1f;
         }
 
-        private static void PlaceTop(RectTransform rt, float minX, float maxX)
+        // The cost badge sits in the top corner opposite the name; it moves to the left in right-to-left layout.
+        private static void PlaceBadge(RectTransform rt, bool rtl, float height, float topInset)
         {
-            Ui.Anchor(rt, new Vector2(minX, 0.78f), new Vector2(maxX, 1f));
-            rt.offsetMin = new Vector2(16f, 0f);
-            rt.offsetMax = new Vector2(-16f, -14f);
+            float x = rtl ? 0f : 1f;
+            rt.anchorMin = new Vector2(x, 1f);
+            rt.anchorMax = new Vector2(x, 1f);
+            rt.pivot = new Vector2(x, 1f);
+            rt.sizeDelta = new Vector2(BadgeWidth, height);
+            rt.anchoredPosition = new Vector2(rtl ? 12f : -12f, -(12f + topInset));
         }
     }
 }

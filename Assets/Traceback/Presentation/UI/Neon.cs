@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -192,6 +193,19 @@ namespace Traceback.Presentation
         }
 
         // Adds a soft halo directly behind the target, as its previous sibling. It follows the target's rect.
+        // A soft halo around a label's letters, drawn by the font shader's underlay (no extra quads, follows the text exactly).
+        public static void TextGlow(TMP_Text text, Color color)
+        {
+            Material material = new Material(text.fontSharedMaterial);
+            material.EnableKeyword("UNDERLAY_ON");
+            material.SetColor("_UnderlayColor", color);
+            material.SetFloat("_UnderlayOffsetX", 0f);
+            material.SetFloat("_UnderlayOffsetY", 0f);
+            material.SetFloat("_UnderlayDilate", 0.6f);
+            material.SetFloat("_UnderlaySoftness", 0.9f);
+            text.fontSharedMaterial = material;
+        }
+
         public static Image AddGlow(RectTransform target, Color color, float spread)
         {
             var parent = (RectTransform)target.parent;

@@ -1,0 +1,90 @@
+
+=== SHARED CONTEXT FOR S10.T18, S10.T19, S10.T20 ===
+Repository /home/developer/projects/games: Traceback, a Unity 6000.3.30f1 portrait Android deckbuilder with English and Persian (right-to-left) UI built entirely in code with uGUI and TextMeshPro (namespace Traceback.Presentation). The user chose a "neon cyber" restyle: dark navy, glowing cyan (the player, safe states) and magenta/pink (the enemy, danger) edges, glow on selection, a faint grid with scanlines, light motion, and all art drawn in code. Two kits already exist and must be used, not rewritten:
+- Assets/Traceback/Presentation/UI/Theme.cs: colors Background, Panel, PanelAlt, Cyan, CyanDim, Amber, Danger, Text, TextDim, Disabled, Magenta, Navy, Edge, Grid.
+- Assets/Traceback/Presentation/UI/Neon.cs: sprites Rounded, RoundedEdge, Glow, VerticalGradient, GridTexture, Icon(NeonIcon) with NeonIcon { Bandwidth, Shield, Trace, Integrity, Attack, Lock }; helpers Panel(name, parent, fill, edge) returning the fill Image with an "Edge" child, AddGlow(target, color, spread) returning a sibling "Glow" Image placed before the target (ignoreLayout), Backdrop(parent) adding a gradient and a grid.
+- Assets/Traceback/Presentation/UI/Motion.cs: Motion.Enabled, Fade(CanvasGroup, from, to, duration), SlideIn(RectTransform, offset, duration, delay), Value(owner, channel, from, to, duration, Action<float> apply), Pop(RectTransform, scale, duration), FloatText(parent, font, text, color, anchoredPosition, size), EaseOutCubic, EaseOutBack. Durations 0.15-0.35 s (FloatText 0.6 s). Motion never blocks input; the screenshot test sets Motion.Enabled = false, so every screen must look complete with motion off.
+- Assets/Traceback/Presentation/UI/Ui.cs: factories. Ui.Size keeps a TMP label at least 1.6 x its font size tall; always size labels through Ui.Size. Panels and buttons are already rounded.
+Rules that every S10 task keeps:
+- Keep every GameObject name, Button, label text and localization key the tests rely on: "Card", "Hand", "Tutorial", "Play", "Next", "Skip", "TraceBox", "Trace", "Cost", "Take", "Restart", "MainMenu", "Primary" under "Confirm", plus buttons whose label text equals the catalog text for End Turn, Play, Take, Skip, Restart and Main Menu. Do not change any public API used by GameApp or the tests.
+- Right-to-left: mirror layouts and alignment the way the screens already do (loc.IsRtl, loc.Align, loc.Apply). Icons sit beside text and never replace it; warnings still pair a color with text.
+- Glow, grid and scanlines stay subtle: grid alpha at most 0.06, glow alpha at most 0.6, so text stays readable. Text contrast must stay high (Text or TextDim on navy panels).
+- Visual only: no change to Core, content, catalog (traceback_text.json), saves, GameApp, tests, or another task's files.
+- Performance: no per-frame allocations in Update; at most one Update-driven pulse per screen, and none on hidden screens.
+Verification for each S10 task:
+ a. Delete Logs/playmode-results.xml and Logs/screenshots-results.xml first, so a stale file can't fool you.
+ b. `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/run-playmode-tests.sh`: all pass (18 now, 4 skipped).
+ c. `UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity tools/capture-screenshots.sh`: all 4 tests pass. Their bounds and visible-text checks must not fail; never weaken them.
+ d. Open your screens' PNGs in Logs/screenshots (both sizes, en and fa) with your image-reading tool and look at them. Fix overlaps, clipped text, unreadable contrast, glows covering text, and broken mirroring. Describe what you saw in return.md.
+ e. `git checkout -- Assets/Traceback/Content/Resources/Fonts/TracebackFont.asset` before you finish.
+At most 6 Unity runs per task. Do not commit or push. Zero attribution: no assistant, model or agent product names anywhere.
+
+=== TASK S10.T18 ===
+POLICY: Flag-and-continue
+Your job: Restyle the main menu and the map in the neon cyber look, add the grid backdrop behind every screen, and add their motion.
+ROLE: Senior Unity UI engineer and visual designer (uGUI, TextMeshPro)
+CONTEXT: See SHARED CONTEXT above. UiRoot.cs builds the canvas and a "Screens" layer that holds every screen root. MainMenuScreen.cs shows the title, story, Continue with its reason line, New Run, and language buttons. MapScreen.cs shows the node network: entry Relay Gate, branches Glass Archive and Signal Vault, core Mainframe, with connector bars and a Breach button on the available node.
+PROJECT RULES: C# 9; see SHARED CONTEXT.
+INPUTS: Assets/Traceback/Presentation/UI/Screens/MainMenuScreen.cs, Assets/Traceback/Presentation/UI/Screens/MapScreen.cs, Assets/Traceback/Presentation/UI/UiRoot.cs, Neon.cs, Motion.cs, Theme.cs, Ui.cs (read only)
+DECISIONS ALREADY MADE:
+- UiRoot: call Neon.Backdrop once on the canvas, behind the "Screens" layer, so every screen shows it. Screen roots that paint a full opaque background must become transparent or semi-transparent (alpha at most 0.85), so the grid shows through.
+- Main menu: the title in Cyan at a larger size with a soft cyan glow (AddGlow), a thin cyan rule under it, the story in TextDim inside a Neon.Panel, and New Run as the primary button (Cyan fill, dark text, with a glow). Continue is a secondary button (PanelAlt fill, cyan edge) whose reason line stays visible. The language buttons are pill-like; the selected language has a cyan edge. Motion: the title Pops once and the buttons SlideIn from below with 0.05 s stagger when the screen is shown.
+- Map: every node is a Neon.Panel with a NeonIcon (entry Lock or Trace, branch Integrity, core Attack or Lock; pick one and state it). Available nodes: Cyan edge plus glow, with a slow alpha pulse of the glow between 0.25 and 0.6 (period about 1.6 s, Mathf.PingPong in one Update). Completed nodes: CyanDim edge and a check-mark text or icon. Locked nodes: dim (TextDim, Disabled edge) with the Lock icon. Connectors glow cyan when they lead from a completed node to an available one; otherwise they stay dim. The Integrity header uses the Integrity icon. The Breach button is the primary cyan style. Nodes SlideIn on show.
+CONSTRAINTS: See SHARED CONTEXT. Do not touch CombatScreen, Reward, Result, Overlays or CardView.
+OUTPUT: report in _orchestrator/outputs/S10.T18/return.md
+MAY MODIFY: Assets/Traceback/Presentation/UI/Screens/MainMenuScreen.cs, Assets/Traceback/Presentation/UI/Screens/MapScreen.cs, Assets/Traceback/Presentation/UI/UiRoot.cs
+EXAMPLE OF EXPECTED OUTPUT: Logs/screenshots/1080x1920-en-map.png shows Relay Gate as a glowing cyan-edged panel with a Breach button, the two branch panels dim with lock icons, and a faint grid behind everything.
+ACCEPTANCE CRITERIA:
+ [ ] PlayMode tests and the 4 screenshot tests pass
+ [ ] mainmenu and map PNGs at both sizes and in both languages show the neon style with readable text and correct mirroring (described in return.md)
+ [ ] only MAY MODIFY files changed
+VALIDATION: cd /home/developer/projects/games && python3 -I -c "import xml.etree.ElementTree as E;r=E.parse('Logs/screenshots-results.xml').getroot();p=E.parse('Logs/playmode-results.xml').getroot();print(r.get('result'),p.get('result'));assert r.get('result')=='Passed' and p.get('result')=='Passed'" ; echo "exit=$?"
+NEW LITERALS: none
+
+=== TASK S10.T19 ===
+POLICY: Flag-and-continue
+Your job: Restyle combat, its cards and the tutorial overlay in the neon cyber look, with the combat motion: an eased Trace meter, eased integrity bars, damage numbers and card slide-ins.
+ROLE: Senior Unity UI engineer and visual designer (uGUI, TextMeshPro)
+CONTEXT: See SHARED CONTEXT above. CombatScreen.cs builds Top (TraceBox with the Trace label, bar and warning; IntentRow with intent and turn), Center (enemy name, integrity, bar, shield, log), and Bottom (preview row with the Play button, the Hand scroll of CardView cards, stats and End Turn). SetBar sets a bar's fill anchors. Render(state, events) receives the GameEvents of the last command: GameEvent has Kind (EventKind: DamageDealt, ShieldAbsorbed, ShieldGained, TraceChanged, CardsDrawn, CardPlayed, Healed and others), Subject, Amount and Value. Read Core/Rules/CombatRules.cs to learn which Subject each event uses. CardView.cs draws a card (name, cost, effects and a Trace line) and is also used by the reward screen. TutorialOverlay.cs shows three tutorial pages with Next and Skip.
+PROJECT RULES: C# 9; see SHARED CONTEXT.
+INPUTS: Assets/Traceback/Presentation/UI/Combat/CombatScreen.cs, Assets/Traceback/Presentation/UI/Combat/TutorialOverlay.cs, Assets/Traceback/Presentation/UI/CardView.cs, Assets/Traceback/Core/Rules/CombatRules.cs, Assets/Traceback/Core/Commands/GameEvent.cs, Neon.cs, Motion.cs, Theme.cs, Ui.cs (read only)
+DECISIONS ALREADY MADE:
+- Top: the Trace meter fill uses the VerticalGradient sprite. Its color moves from Cyan at 0% through Amber to Magenta near the maximum (the existing levels are kept), with a glow around the bar at warning levels. The Trace label gets the Trace icon. Intent gets the Attack icon (or Shield for defend intents), in Magenta.
+- Center: the enemy sits in a Neon.Panel with a Magenta edge and a soft magenta glow. The name is in Magenta-tinted bold styling, and the integrity bar fill is Danger. The shield label gets the Shield icon. The log title and lines stay readable (TextDim and Text) in a subtle panel.
+- Bottom: Play is the primary cyan button with a glow when interactable, and no glow when not. End Turn is a secondary button (PanelAlt fill, cyan edge). Stats use the Integrity, Shield and Bandwidth icons.
+- CardView: a Neon.Panel card with a CyanDim edge. Cost is shown in a small cyan badge with the Bandwidth icon. Keep the "Cost" label object and its text; the badge is its background. The Trace line keeps its colors. SetSelected turns on a cyan glow (AddGlow, kept and toggled) and a brighter edge, replacing the Outline effect. SetDimmed keeps working.
+- Motion: bars ease with Motion.Value (channel "fill") instead of jumping; the Trace meter eases the same way. DamageDealt on the enemy shows FloatText "-N" in Danger over the enemy panel and Pops the enemy panel; damage to the player shows "-N" over the integrity stat; ShieldGained shows "+N" in Cyan. Newly drawn cards SlideIn from below with 0.04 s stagger. With Motion.Enabled false, everything shows its final state at once.
+- Tutorial overlay: a dimmed backdrop (Navy at alpha 0.8) and the page card as a Neon.Panel with a cyan edge and glow. Next is the primary button and Skip is secondary. The page title keeps its object name and stays visible.
+CONSTRAINTS: See SHARED CONTEXT. Do not touch the menu, map, reward, result, overlays or UiRoot.
+OUTPUT: report in _orchestrator/outputs/S10.T19/return.md
+MAY MODIFY: Assets/Traceback/Presentation/UI/Combat/CombatScreen.cs, Assets/Traceback/Presentation/UI/Combat/TutorialOverlay.cs, Assets/Traceback/Presentation/UI/CardView.cs
+EXAMPLE OF EXPECTED OUTPUT: Logs/screenshots/1080x2400-fa-combat.png shows a mirrored neon combat screen: a gradient Trace meter at the top, a magenta-glowing enemy panel, cards with cyan cost badges, and the selected card glowing.
+ACCEPTANCE CRITERIA:
+ [ ] PlayMode tests and the 4 screenshot tests pass
+ [ ] combat and combat-tutorial PNGs at both sizes and in both languages show the neon style, with readable text and correct mirroring (described in return.md)
+ [ ] with Motion.Enabled false, bars show final values (the screenshot test proves it)
+ [ ] only MAY MODIFY files changed
+VALIDATION: cd /home/developer/projects/games && python3 -I -c "import xml.etree.ElementTree as E;r=E.parse('Logs/screenshots-results.xml').getroot();p=E.parse('Logs/playmode-results.xml').getroot();print(r.get('result'),p.get('result'));assert r.get('result')=='Passed' and p.get('result')=='Passed'" ; echo "exit=$?"
+NEW LITERALS: none
+
+=== TASK S10.T20 ===
+POLICY: Flag-and-continue
+Your job: Restyle the reward screen, the Victory and Defeat screens, and the confirm, error, toast and fatal overlays in the neon cyber look, with their motion.
+ROLE: Senior Unity UI engineer and visual designer (uGUI, TextMeshPro)
+CONTEXT: See SHARED CONTEXT above. RewardScreen.cs shows up to three reward cards (CardView, in slots "Slot0"-"Slot2"), with a selected-card line, Take and Skip. ResultScreen.cs shows Victory or Defeat with a reason, plus Restart and Main Menu. Overlays.cs holds the Confirm dialog (its yes button is named "Primary", under an object named "Confirm"), the error dialog with Retry, the toast and the fatal screen. Cards are already styled by CardView, which belongs to another task: use CardView's public API only.
+PROJECT RULES: C# 9; see SHARED CONTEXT.
+INPUTS: Assets/Traceback/Presentation/UI/Screens/RewardScreen.cs, Assets/Traceback/Presentation/UI/Screens/ResultScreen.cs, Assets/Traceback/Presentation/UI/Overlays.cs, Neon.cs, Motion.cs, Theme.cs, Ui.cs (read only)
+DECISIONS ALREADY MADE:
+- Reward: a heading with a cyan glow and the three cards sliding in with 0.06 s stagger. The chosen card's selection uses CardView.SetSelected. Take is primary cyan; Skip is secondary.
+- Victory: a large title in Cyan with a strong cyan glow and a Neon.Panel banner. Defeat: the title in Magenta or Danger with a magenta glow, and the reason line (for example Lockdown) in a panel with the Lock or Trace icon. Restart is primary; Main Menu is secondary. The title Pops on show.
+- Overlays: dialogs become a Neon.Panel with a cyan edge and glow over a Navy backdrop at alpha 0.8. "Primary" is the cyan primary button and the other button is secondary. Error dialogs use a Danger edge. The toast is a small pill with a cyan edge that fades in and out with Motion.Fade. The fatal screen uses a Danger edge.
+CONSTRAINTS: See SHARED CONTEXT. Do not touch the menu, map, combat, CardView or UiRoot.
+OUTPUT: report in _orchestrator/outputs/S10.T20/return.md
+MAY MODIFY: Assets/Traceback/Presentation/UI/Screens/RewardScreen.cs, Assets/Traceback/Presentation/UI/Screens/ResultScreen.cs, Assets/Traceback/Presentation/UI/Overlays.cs
+EXAMPLE OF EXPECTED OUTPUT: Logs/screenshots/1080x1920-en-victory.png shows a glowing cyan VICTORY banner with Restart (cyan) and Main Menu (outlined) below.
+ACCEPTANCE CRITERIA:
+ [ ] PlayMode tests (including the New Run confirmation test) and the 4 screenshot tests pass
+ [ ] reward and victory PNGs at both sizes and in both languages show the neon style, with readable text and correct mirroring (described in return.md)
+ [ ] only MAY MODIFY files changed
+VALIDATION: cd /home/developer/projects/games && python3 -I -c "import xml.etree.ElementTree as E;r=E.parse('Logs/screenshots-results.xml').getroot();p=E.parse('Logs/playmode-results.xml').getroot();print(r.get('result'),p.get('result'));assert r.get('result')=='Passed' and p.get('result')=='Passed'" ; echo "exit=$?"
+NEW LITERALS: none

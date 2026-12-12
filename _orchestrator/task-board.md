@@ -35,3 +35,8 @@
 | S9.T17 | Motion kit | Accepted (first try; flags F1-F5 to confirm) | Sonnet Medium / Sonnet Medium | UI/Motion.cs |
 
 Launch s9: S9.T16+S9.T17, Sonnet Medium, 95,723 tokens, 284 s. Orchestrator rerun: Edit Mode 141, PlayMode 18 (+4 skipped), screenshots 4/4 (24 PNGs).
+| S10.T18 | Menu+map restyle | Accepted (first try; flags confirmed by review) | Sonnet Medium / Sonnet Medium | Screens |
+| S10.T19 | Combat+tutorial restyle | Accepted (first try; flags confirmed by review) | Sonnet Medium / Sonnet Medium | Combat, CardView |
+| S10.T20 | Reward+result+overlays restyle | Accepted (first try; flags confirmed by review) | Sonnet Medium / Sonnet Medium | Screens, Overlays |
+
+Launch s10: S10.T18-T20, Sonnet Medium, one agent (interrupted by a session end, then resumed), 228,314 tokens. Orchestrator rerun: Edit Mode 141, PlayMode 18 (+4 skipped), screenshots 4/4; the 24 PNGs were reviewed by eye.

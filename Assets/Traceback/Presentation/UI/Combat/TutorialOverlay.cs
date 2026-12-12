@@ -27,6 +27,8 @@ namespace Traceback.Presentation
         private readonly TMP_Text _nextLabel;
         private readonly Button _done;
         private readonly TMP_Text _doneLabel;
+        private readonly Image _nextGlow;
+        private readonly Image _doneGlow;
         private int _page;
 
         public TutorialOverlay(UiContext ctx, RectTransform parent, Func<int, RectTransform> targetOf, Action onFinish)
@@ -37,7 +39,8 @@ namespace Traceback.Presentation
             TMP_FontAsset font = ctx.Font;
 
             // Full-screen dim that also blocks taps on the combat screen underneath.
-            Image dim = Ui.Panel("Tutorial", parent, new Color(0f, 0f, 0f, 0.55f));
+            Image dim = Ui.Panel("Tutorial", parent, new Color(Theme.Navy.r, Theme.Navy.g, Theme.Navy.b, 0.8f));
+            dim.sprite = null;
             dim.raycastTarget = true;
             _root = dim.rectTransform;
             Ui.Stretch(_root);
@@ -52,8 +55,9 @@ namespace Traceback.Presentation
             BuildEdge("Right", 1f, 0f, 1f, 1f, new Vector2(0f, 0f), new Vector2(Edge, 0f));
 
             // Text card sits in the middle band so it never covers the highlighted areas.
-            Image card = Ui.Panel("Card", _root, Theme.Panel);
+            Image card = CombatKit.Panel("Card", _root, Theme.Panel, Theme.Cyan);
             Ui.Anchor(card.rectTransform, new Vector2(0.05f, 0.46f), new Vector2(0.95f, 0.80f));
+            Neon.AddGlow(card.rectTransform, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.35f), 22f);
             Ui.VStack(card.rectTransform, 16, 32);
 
             _title = Ui.Label("Title", card.rectTransform, font, 56, Theme.Cyan, TextAlignmentOptions.Center);
@@ -75,10 +79,13 @@ namespace Traceback.Presentation
             Ui.HStack(buttons, 16, 0);
             Ui.Size(buttons, -1, 120);
             _skip = Ui.Button("Skip", buttons, font, Theme.PanelAlt, Theme.Text, 44, OnSkip, out _skipLabel);
+            CombatKit.Edge(_skip, Theme.Cyan);
             Ui.Size(_skip, -1, -1, 1, -1);
-            _next = Ui.Button("Next", buttons, font, Theme.Cyan, Theme.Background, 44, OnNext, out _nextLabel);
+            _next = Ui.Button("Next", buttons, font, Theme.Cyan, Theme.Navy, 44, OnNext, out _nextLabel);
+            _nextGlow = Neon.AddGlow((RectTransform)_next.transform, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.4f), 12f);
             Ui.Size(_next, -1, -1, 1, -1);
-            _done = Ui.Button("Done", buttons, font, Theme.Cyan, Theme.Background, 44, OnDone, out _doneLabel);
+            _done = Ui.Button("Done", buttons, font, Theme.Cyan, Theme.Navy, 44, OnDone, out _doneLabel);
+            _doneGlow = Neon.AddGlow((RectTransform)_done.transform, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.4f), 12f);
             Ui.Size(_done, -1, -1, 1, -1);
 
             _root.gameObject.SetActive(false);
@@ -140,6 +147,8 @@ namespace Traceback.Presentation
             loc.Apply(_doneLabel, loc.Text("tutorial.done"));
             _next.gameObject.SetActive(!last);
             _done.gameObject.SetActive(last);
+            _nextGlow.gameObject.SetActive(!last);
+            _doneGlow.gameObject.SetActive(last);
             for (int i = 0; i < PageCount; i++)
             {
                 _dots[i].color = i == _page ? Theme.Cyan : Theme.Disabled;

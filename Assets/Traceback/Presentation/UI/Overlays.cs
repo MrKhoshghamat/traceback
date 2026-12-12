@@ -14,6 +14,8 @@ namespace Traceback.Presentation
         private readonly TMP_Text _body;
         private readonly TMP_Text _primaryLabel;
         private readonly TMP_Text _secondaryLabel;
+        private readonly Image _edge;
+        private readonly Image _glow;
 
         private string _titleKey;
         private string _bodyKey;
@@ -31,34 +33,43 @@ namespace Traceback.Presentation
             _root = Ui.Rect(name, parent);
             Ui.Stretch(_root);
 
-            Image dimmer = Ui.Panel("Dimmer", _root, new Color(0f, 0f, 0f, 0.78f));
+            Image dimmer = Ui.Panel("Dimmer", _root, new Color(Theme.Navy.r, Theme.Navy.g, Theme.Navy.b, 0.8f));
             Ui.Stretch(dimmer.rectTransform);
 
             RectTransform safe = Ui.Rect("Safe", _root);
             Ui.Stretch(safe);
             safe.gameObject.AddComponent<SafeArea>();
 
-            Image panel = Ui.Panel("Panel", safe, Theme.Panel);
+            Image panel = Neon.Panel("Panel", safe, Theme.Panel, Theme.Cyan);
+            panel.transform.Find("Edge").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            _edge = panel.transform.Find("Edge").GetComponent<Image>();
             RectTransform panelRect = panel.rectTransform;
             panelRect.anchorMin = new Vector2(0.06f, 0.5f);
             panelRect.anchorMax = new Vector2(0.94f, 0.5f);
             panelRect.pivot = new Vector2(0.5f, 0.5f);
             panelRect.offsetMin = Vector2.zero;
             panelRect.offsetMax = Vector2.zero;
-            Outline outline = panel.gameObject.AddComponent<Outline>();
-            outline.effectColor = Theme.CyanDim;
-            outline.effectDistance = new Vector2(3f, -3f);
             Ui.VStack(panelRect, 32, 48);
             ContentSizeFitter fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            _glow = Neon.AddGlow(panelRect, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.4f), 24f);
 
             _title = Ui.Label("Title", panelRect, ctx.Font, 52, Theme.Cyan, TextAlignmentOptions.Center);
             _body = Ui.Label("Body", panelRect, ctx.Font, 40, Theme.Text, TextAlignmentOptions.Center);
 
             RectTransform row = Ui.Rect("Buttons", panelRect);
             Ui.HStack(row, 24, 0);
-            Button primary = Ui.Button("Primary", row, ctx.Font, Theme.Cyan, Theme.Background, 42, OnPrimary, out _primaryLabel);
+            Button primary = Ui.Button("Primary", row, ctx.Font, Theme.Cyan, Theme.Navy, 42, OnPrimary, out _primaryLabel);
+            Neon.AddGlow((RectTransform)primary.transform, new Color(Theme.Cyan.r, Theme.Cyan.g, Theme.Cyan.b, 0.4f), 12f);
             Button secondary = Ui.Button("Secondary", row, ctx.Font, Theme.PanelAlt, Theme.Text, 42, OnSecondary, out _secondaryLabel);
+            RectTransform sideEdge = Ui.Rect("Edge", (RectTransform)secondary.transform);
+            Ui.Stretch(sideEdge);
+            sideEdge.SetAsFirstSibling();
+            Image sideImage = sideEdge.gameObject.AddComponent<Image>();
+            sideImage.sprite = Neon.RoundedEdge;
+            sideImage.type = Image.Type.Sliced;
+            sideImage.color = Theme.Cyan;
+            sideImage.raycastTarget = false;
             Ui.Size(primary, -1, -1, 1, -1);
             Ui.Size(secondary, -1, -1, 1, -1);
             primary.GetComponent<LayoutElement>().minHeight = 120;
@@ -110,7 +121,10 @@ namespace Traceback.Presentation
         private void Fill()
         {
             Localizer loc = _ctx.App.Loc;
-            _title.color = _danger ? Theme.Danger : Theme.Cyan;
+            Color tone = _danger ? Theme.Danger : Theme.Cyan;
+            _title.color = tone;
+            _edge.color = tone;
+            _glow.color = new Color(tone.r, tone.g, tone.b, 0.4f);
             loc.Apply(_title, loc.Text(_titleKey));
             loc.Apply(_body, _bodyKey != null ? loc.Text(_bodyKey) : _bodyText);
             loc.Apply(_primaryLabel, loc.Text(_primaryKey));
@@ -155,6 +169,7 @@ namespace Traceback.Presentation
         private readonly UiContext _ctx;
         private readonly RectTransform _root;
         private readonly TMP_Text _label;
+        private readonly CanvasGroup _group;
 
         public ToastOverlay(UiContext ctx, RectTransform parent)
         {
@@ -163,16 +178,18 @@ namespace Traceback.Presentation
             Ui.Stretch(_root);
             _root.gameObject.AddComponent<SafeArea>();
 
-            Image panel = Ui.Panel("Panel", _root, Theme.PanelAlt);
+            _group = _root.gameObject.AddComponent<CanvasGroup>();
+            _group.interactable = false;
+            _group.blocksRaycasts = false;
+
+            Image panel = Neon.Panel("Panel", _root, Theme.PanelAlt, Theme.Cyan);
+            panel.transform.Find("Edge").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             panel.raycastTarget = false;
             RectTransform panelRect = panel.rectTransform;
             panelRect.anchorMin = new Vector2(0.06f, 0f);
             panelRect.anchorMax = new Vector2(0.94f, 0f);
             panelRect.pivot = new Vector2(0.5f, 0f);
             panelRect.anchoredPosition = new Vector2(0f, 140f);
-            Outline outline = panel.gameObject.AddComponent<Outline>();
-            outline.effectColor = Theme.CyanDim;
-            outline.effectDistance = new Vector2(3f, -3f);
             Ui.VStack(panelRect, 0, 28);
             ContentSizeFitter fitter = panel.gameObject.AddComponent<ContentSizeFitter>();
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -186,11 +203,25 @@ namespace Traceback.Presentation
             _ctx.App.Loc.Apply(_label, message);
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
+            Motion.Fade(_group, 0f, 1f, 0.2f);
         }
 
+        // Fades out, then switches off. With motion off it switches off at once.
         public void Hide()
         {
-            _root.gameObject.SetActive(false);
+            if (!_root.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            Motion.Value(_group, "fade", _group.alpha, 0f, 0.2f, v =>
+            {
+                _group.alpha = v;
+                if (v <= 0f)
+                {
+                    _root.gameObject.SetActive(false);
+                }
+            });
         }
     }
 
@@ -207,15 +238,26 @@ namespace Traceback.Presentation
             _root = Ui.Rect("Fatal", parent);
             Ui.Stretch(_root);
 
-            Image background = Ui.Panel("Background", _root, Theme.Background);
+            Image background = Ui.Panel("Background", _root, new Color(Theme.Navy.r, Theme.Navy.g, Theme.Navy.b, 0.95f));
             Ui.Stretch(background.rectTransform);
 
             RectTransform safe = Ui.Rect("Safe", _root);
             Ui.Stretch(safe);
             safe.gameObject.AddComponent<SafeArea>();
 
-            _label = Ui.Label("Message", safe, ctx.Font, 46, Theme.Danger, TextAlignmentOptions.Center);
-            Ui.Stretch(_label.rectTransform, 60, 60, 60, 60);
+            Image panel = Neon.Panel("Panel", safe, Theme.Panel, Theme.Danger);
+            panel.transform.Find("Edge").gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            RectTransform panelRect = panel.rectTransform;
+            panelRect.anchorMin = new Vector2(0.06f, 0.5f);
+            panelRect.anchorMax = new Vector2(0.94f, 0.5f);
+            panelRect.pivot = new Vector2(0.5f, 0.5f);
+            panelRect.offsetMin = Vector2.zero;
+            panelRect.offsetMax = Vector2.zero;
+            Ui.VStack(panelRect, 0, 48);
+            panel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Neon.AddGlow(panelRect, new Color(Theme.Danger.r, Theme.Danger.g, Theme.Danger.b, 0.35f), 24f);
+
+            _label = Ui.Label("Message", panelRect, ctx.Font, 46, Theme.Text, TextAlignmentOptions.Center);
             _root.gameObject.SetActive(false);
         }
 
