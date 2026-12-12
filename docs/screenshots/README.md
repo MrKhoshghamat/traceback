@@ -2,7 +2,7 @@
 
 Rendered in Unity 6000.3.30f1 by the opt-in PlayMode test `LayoutScreenshots` (`tools/capture-screenshots.sh`).
 
-**Known issue in this set:** on the combat screen, the enemy name, enemy integrity, Trace readout and card preview are not drawn, and English card costs are cut off. A fix is in progress; these images will be replaced.
+Every capture is also checked automatically: key buttons lie inside the screen, every label with text draws at least one character, and card costs are never cut off.
 
 ## 9:16 (1080x1920)
 

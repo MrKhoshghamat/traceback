@@ -121,9 +121,18 @@ namespace Traceback.Presentation
             return group;
         }
 
-        // Values below zero leave that field unset.
+        // The font's line height is about 1.56 times its point size; TextMesh Pro draws nothing when a label is shorter than one line.
+        public const float MinLineHeightFactor = 1.6f;
+
+        // Values below zero leave that field unset. A text label is never made shorter than one line of its font.
         public static LayoutElement Size(Component c, float preferredWidth, float preferredHeight, float flexibleWidth = -1, float flexibleHeight = -1)
         {
+            TMP_Text text = c as TMP_Text;
+            if (text != null && preferredHeight > 0)
+            {
+                preferredHeight = Mathf.Max(preferredHeight, Mathf.Ceil(text.fontSize * MinLineHeightFactor));
+            }
+
             LayoutElement element = c.GetComponent<LayoutElement>();
             if (element == null)
             {

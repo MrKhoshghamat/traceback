@@ -11,10 +11,12 @@ Built and run here (Ubuntu 24.04, no display, Unity in batch mode):
 - **Unity Edit Mode:** 141 passed, 0 failed (`tools/run-editmode-tests.sh`).
 - **Unity PlayMode smoke tests:** 5 passed, 0 failed (`tools/run-playmode-tests.sh`). They boot the real entry scene and drive the real app and screens: a full run to Victory (seed 4, Glass Archive), a run to Lockdown defeat, Continue after an app restart from Map, Combat and Reward, the New Run confirmation, and the Persian UI with every on-screen character checked against the font.
 
+- **Layouts at 9:16 (1080x1920) and 9:20 (1080x2400), English and Persian:** rendered to 24 screenshots under a virtual display (`tools/capture-screenshots.sh`) and reviewed; see [docs/screenshots](docs/screenshots/README.md). The capture test also checks that key buttons are on screen, every label draws its text, and card costs are not cut off. This review found and fixed a bug where several combat labels (Trace, enemy name and integrity, card preview) were too short for the font's line height and drew nothing.
+- **Android APK build:** `tools/build-android-dev.sh` produced `Builds/Android/Traceback-dev.apk` (30 MB, package `com.traceback.game`, arm64-v8a, compile SDK 36).
+
 Not executed (each item has a maintainer step):
 
-- **Visual check of the 9:16 (1080x1920) and 9:20 (1080x2400) layouts and safe areas.** The machine had no display, so nothing was looked at. Step: add both Game view resolutions, then check the layout in the Device Simulator.
-- **Android APK build.** Step: run `tools/build-android-dev.sh` with `UNITY_PATH` set, or use the menu item (see Android build).
+- **Safe-area check on a device with a notch or rounded corners.** Step: open the Device Simulator, or run the APK on such a device.
 - **Device run.** Step: install `Builds/Android/Traceback-dev.apk` on an Android device and finish one run.
 
 ## Requirements
@@ -71,6 +73,8 @@ Unity menu: `Traceback/Build Android APK (Development)`. Command line:
 ```
 UNITY_PATH=/path/to/Unity tools/build-android-dev.sh
 ```
+
+Requirements: Unity's Android Build Support (with OpenJDK, Android SDK and NDK) plus the Android SDK package `cmake;3.22.1`, which the build asks for. On a Linux machine without a display, run the script under a virtual display: `xvfb-run -a tools/build-android-dev.sh`.
 
 Output: `Builds/Android/Traceback-dev.apk`. This is a development build (`BuildOptions.Development`) and an APK, not an app bundle. The build does not change signing settings. The script exits 2 if Android Build Support is missing, 1 if the build fails, and 0 on success. Log: `Logs/android-build.log`.
 

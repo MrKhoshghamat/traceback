@@ -1,0 +1,29 @@
+
+=== TASK S8.T15 ===
+POLICY: Flag-and-continue
+Your job: Add an opt-in Unity PlayMode test that renders the real Traceback screens at 1080x1920 (9:16) and 1080x2400 (9:20), in English and Persian, to PNG files, and asserts that key controls are fully inside the screen; run it under a virtual display.
+ROLE: Senior Unity engineer (uGUI rendering, PlayMode tests, Linux batch mode)
+CONTEXT: Repository /home/developer/projects/games. Unity 6000.3.30f1 is installed at ~/Unity/6000.3.30f1/Editor/Unity and licensed. Xvfb and Mesa (software OpenGL/Vulkan) are installed; there is no physical display. The existing PlayMode tests in Assets/Traceback/Tests/PlayMode/SmokeTests.cs (assembly Traceback.Tests.PlayMode) already boot the scene and drive the game. Reuse their patterns, and copy their helpers into your file if they are private. The UI is built in code by Assets/Traceback/Presentation/UI/UiRoot.cs: a ScreenSpaceOverlay Canvas with a CanvasScaler (reference 1080x1920, match width) and a SafeArea root. The screens are MainMenuScreen, MapScreen, RewardScreen, ResultScreen and CombatScreen (with TutorialOverlay). GameApp drives everything (Submit, RequestNewRun, SetLanguage, PlayerPrefs "traceback.seed_override" and "traceback.language"). A verified seed-4 command list is embedded in SmokeTests.cs.
+PROJECT RULES: C# 9 only. Test code only: do not change game code. If a layout problem appears, report it with the screenshot name; do not fix it. Back up and restore the save files and PlayerPrefs keys, as SmokeTests does. Zero attribution: no assistant, model or agent product names anywhere.
+INPUTS: Assets/Traceback/Tests/PlayMode/SmokeTests.cs, Assets/Traceback/Presentation/** (read only)
+DECISIONS ALREADY MADE:
+- New file Assets/Traceback/Tests/PlayMode/LayoutScreenshots.cs, class LayoutScreenshots with [Explicit] and [Category("Screenshots")], so the normal PlayMode run skips it.
+- Rendering approach: after the screen is shown, find the UiRoot Canvas and switch it to RenderMode.ScreenSpaceCamera with a dedicated orthographic camera whose targetTexture is a RenderTexture of the target size (24-bit depth, ARGB32). Wait one frame, set planeDistance as needed, Canvas.ForceUpdateCanvases(), call camera.Render(), ReadPixels into a Texture2D, and EncodeToPNG to Logs/screenshots/<w>x<h>-<lang>-<screen>.png. Then restore the canvas to ScreenSpaceOverlay. The CanvasScaler then scales against the RenderTexture size. Confirm in the log that canvas.pixelRect equals the target size, and FLAG it if not.
+- Screens to capture for each of the 2 sizes and 2 languages: mainmenu; map (after New Run); combat-tutorial (first combat, tutorial page 1 visible); combat (tutorial dismissed through its Skip button, first affordable card selected so the preview shows); reward (after winning the first combat by replaying the seed-4 list); victory (end of the seed-4 list). That makes 24 PNGs.
+- Bounds checks at each size, on the combat screen: the End Turn button, the Play button, the hand scroll viewport and the Trace label are fully inside the canvas rect (convert RectTransform world corners to canvas space). On the reward screen: Take and Skip. On the result screen: Restart and Main Menu. Find them by walking the hierarchy for Buttons whose TMP label text equals the localized catalog text (GameApp.Instance.Loc.Text(key)). Collect all failures, then Assert.Fail once with the list.
+INSTRUCTIONS:
+ 1. Write LayoutScreenshots.cs.
+ 2. Write tools/capture-screenshots.sh (executable): from the repository root, run `xvfb-run -a -s "-screen 0 1280x1024x24" "${UNITY_PATH:?}" -batchmode -projectPath "$(pwd)" -runTests -testPlatform PlayMode -testFilter Traceback.Tests.LayoutScreenshots -testResults Logs/screenshots-results.xml -logFile Logs/screenshots.log`, then print the exit code and the number of PNGs in Logs/screenshots. Do NOT pass -nographics.
+ 3. Run it with UNITY_PATH=~/Unity/6000.3.30f1/Editor/Unity. Iterate on the test code (at most 6 Unity runs) until the 24 PNGs exist and are not blank (check in the test that the PNG has more than one distinct pixel color). Layout assertion failures caused by the game's layout are a valid result: keep the PNGs, record the failures, and set STATUS DONE with the failures under CHECKS.
+ 4. Re-run tools/run-playmode-tests.sh once and confirm the 5 smoke tests still pass and that LayoutScreenshots is skipped.
+ 5. Discard Unity's play-time change to the font asset: `git checkout -- Assets/Traceback/Content/Resources/Fonts/TracebackFont.asset`.
+CONSTRAINTS: Do not modify game code, content, catalog or existing tests. Do not commit or push.
+OUTPUT: Assets/Traceback/Tests/PlayMode/LayoutScreenshots.cs, tools/capture-screenshots.sh, Logs/screenshots/*.png (git-ignored), report in _orchestrator/outputs/S8.T15/return.md listing each PNG path and every bounds failure
+MAY MODIFY: none
+EXAMPLE OF EXPECTED OUTPUT: Logs/screenshots/1080x2400-fa-combat.png shows the Persian combat screen, with the hand and End Turn visible at the bottom.
+ACCEPTANCE CRITERIA:
+ [ ] 24 non-blank PNGs exist
+ [ ] the bounds checks run at both sizes, and every failure is listed
+ [ ] the 5 smoke tests still pass and the screenshot test is opt-in
+VALIDATION: cd /home/developer/projects/games && test "$(ls Logs/screenshots/*.png 2>/dev/null | wc -l)" -ge 24 ; echo "exit=$?"
+NEW LITERALS: LayoutScreenshots, capture-screenshots.sh, Logs/screenshots, Screenshots

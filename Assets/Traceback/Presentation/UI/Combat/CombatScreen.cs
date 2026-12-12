@@ -152,7 +152,7 @@ namespace Traceback.Presentation
             // Preview panel and Play button.
             _previewRow = Ui.Rect("PreviewRow", bottom);
             Ui.HStack(_previewRow, 12, 0);
-            Ui.Size(_previewRow, -1, 176);
+            Ui.Size(_previewRow, -1, 190);
             _previewPanel = Ui.Panel("Preview", _previewRow, Theme.PanelAlt).rectTransform;
             Ui.Size(_previewPanel, -1, -1, 1, -1);
             Ui.VStack(_previewPanel, 2, 10);

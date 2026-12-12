@@ -30,3 +30,4 @@
 | s5-b | S5.T12 | T2 | done | 123,627 tokens, 186 s |
 | S6.T13 | Save review follow-ups | Accepted (first try; 63,562 tokens, 52 s) | T3 / T3 | Core/Save, SaveTests |
 | S7.T14 | PlayMode smoke tests | Accepted (first try; 82,168 tokens, 114 s; orchestrator added a direct glyph check) | T3 / T3 | Tests/PlayMode |
+| S8.T15 | Layout screenshots | Accepted (94,496 tokens, 305 s; orchestrator review of the images found a label bug its checks missed; check added, bug fixed) | T3 / T3 | Tests/PlayMode |

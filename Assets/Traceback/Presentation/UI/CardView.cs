@@ -51,6 +51,8 @@ namespace Traceback.Presentation
             view._name = nameLabel;
             view._name.fontSize = 30;
             view._cost = Ui.Label("Cost", view.Root, ctx.Font, 30, Theme.Cyan, TextAlignmentOptions.TopRight);
+            view._cost.textWrappingMode = TextWrappingModes.NoWrap;
+            view._cost.overflowMode = TextOverflowModes.Overflow;
             view._effects = Ui.Label("Effects", view.Root, ctx.Font, 30, Theme.Text, TextAlignmentOptions.TopLeft);
             view._trace = Ui.Label("Trace", view.Root, ctx.Font, 30, Theme.TextDim, TextAlignmentOptions.BottomLeft);
 
