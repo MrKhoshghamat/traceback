@@ -4,20 +4,19 @@ Traceback is an offline, single-player, portrait Android roguelike deckbuilder b
 
 ## Status
 
-Built and run here (Ubuntu 24.04, no display, Unity in batch mode):
+Verified (build machine: Ubuntu 24.04 without a display, Unity in batch mode; device run on an Android phone):
 
 - **Core tests with dotnet:** 141 passed, 0 failed (`dotnet test tools/CoreTests/CoreTests.csproj`, .NET SDK 11.0.100, target net10.0).
 - **Unity 6000.3.30f1 (Personal license), verified:** the first import compiles all four assemblies (Core, Presentation, Editor, Tests) with 0 errors and 0 warnings. `Traceback/Setup Project` creates the font asset, build-scene entry and player settings; a second run changes nothing.
 - **Unity Edit Mode:** 141 passed, 0 failed (`tools/run-editmode-tests.sh`).
 - **Unity PlayMode smoke tests:** 5 passed, 0 failed (`tools/run-playmode-tests.sh`). They boot the real entry scene and drive the real app and screens: a full run to Victory (seed 4, Glass Archive), a run to Lockdown defeat, Continue after an app restart from Map, Combat and Reward, the New Run confirmation, and the Persian UI with every on-screen character checked against the font.
-
 - **Layouts at 9:16 (1080x1920) and 9:20 (1080x2400), English and Persian:** rendered to 24 screenshots under a virtual display (`tools/capture-screenshots.sh`) and reviewed; see [docs/screenshots](docs/screenshots/README.md). The capture test also checks that key buttons are on screen, every label draws its text, and card costs are not cut off. This review found and fixed a bug where several combat labels (Trace, enemy name and integrity, card preview) were too short for the font's line height and drew nothing.
 - **Android APK build:** `tools/build-android-dev.sh` produced `Builds/Android/Traceback-dev.apk` (30 MB, package `com.traceback.game`, arm64-v8a, compile SDK 36).
+- **Device run (2026-12-12):** the published APK (release `v0.1.0-dev`) was installed and played on the maintainer's Android phone. Everything worked.
 
 Not executed (each item has a maintainer step):
 
-- **Safe-area check on a device with a notch or rounded corners.** Step: open the Device Simulator, or run the APK on such a device.
-- **Device run.** Step: install `Builds/Android/Traceback-dev.apk` on an Android device and finish one run.
+- **Checks on more devices,** including screens with notches or rounded corners. Step: run the APK, or use the Device Simulator.
 
 ## Requirements
 
@@ -225,7 +224,7 @@ The seed is shown on the result screen.
 
 ## Known limitations
 
-- The layout has not been checked visually (no display), and the game has not run on a device.
+- The game has been run on one Android phone only.
 - `TracebackFont.asset` is a dynamic font asset: pressing Play adds glyphs to it, so git shows it as changed. Discard that change (`git checkout -- Assets/Traceback/Content/Resources/Fonts/TracebackFont.asset`) unless you mean to commit it.
 - The Persian text is a draft and needs native-speaker review.
 - The combat layout is tuned for 1080x1920 and needs an on-device check.
